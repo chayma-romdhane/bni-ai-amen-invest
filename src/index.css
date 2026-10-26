@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 25% 97%;
+  --foreground: 212 24% 21%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 28% 18%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 28% 18%;
+  --primary: 212 84% 19%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 25% 94%;
+  --secondary-foreground: 212 84% 19%;
+  --muted: 210 20% 94%;
+  --muted-foreground: 215 15% 46%;
+  --accent: 136 71% 30%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 20% 90%;
+  --input: 214 20% 90%;
+  --ring: 136 71% 30%;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-amen-bg text-amen-text font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply text-amen-navy tracking-tight;
+  }
+}
+
+@layer utilities {
+  .page-enter {
+    animation: fade-in 0.35s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

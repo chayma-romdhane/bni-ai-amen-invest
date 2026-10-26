@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maquette — Tableau de bord collaborateur · BNI-AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<style>
+  /* Couleurs estimées (site ameninvest.com et logo) — références de travail, pas une charte officielle certifiée */
+  :root {
+    --navy-950: #011B3B;
+    --navy-900: #012958;   /* bleu Amen (site) */
+    --blue-logo: #1E3B89; /* bleu secondaire, mesuré sur le logo */
+    --navy-100: #E6ECF3;
+    --green-700: #15771F;  /* vert Amen (site) */
+    --green-logo: #229538; /* vert du logo : accents non textuels uniquement */
+    --green-100: #E7F1E8;
+    --paper: #F6F4EF;      /* fond chaud */
+    --surface: #FFFFFF;
+    --line: #E4DFD5;
+    --line-soft: #EEEAE2;
+    --ink: #17212E;
+    --ink-2: #4F5967;
+    --ink-3: #7D838C;
+    --ok: #15771F;
+    --warn: #B7791F;
+    --warn-100: #F7EEDC;
+    --risk: #B42318;
+    --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font: inherit; color: inherit; }
+
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+  /* ---------- Barre latérale ---------- */
+  .side {
+    background: var(--navy-900); color: #fff; display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .side__brand { padding: 22px 22px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .side__brand img { height: 30px; display: block; }
+  .side__product { margin-top: 14px; font-size: 12px; color: rgba(255,255,255,.72); letter-spacing: .01em; }
+  .side__product b { color: #fff; font-weight: 600; letter-spacing: .04em; }
+  .nav { padding: 14px 12px; flex: 1; overflow-y: auto; }
+  .nav__group { margin-top: 18px; }
+  .nav__label {
+    padding: 0 12px 6px; font-size: 11px; font-weight: 500; letter-spacing: .08em;
+    text-transform: uppercase; color: rgba(255,255,255,.5);
+  }
+  .nav a {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    padding: 8px 12px; border-radius: 6px; color: rgba(255,255,255,.78); font-size: 13.5px;
+    transition: background .15s, color .15s;
+  }
+  .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav a.is-active { background: rgba(255,255,255,.08); color: #fff; font-weight: 500; }
+  .nav a.is-active::before {
+    content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--green-logo);
+  }
+  .nav svg { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; opacity: .9; }
+  .nav .count {
+    margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px;
+    background: rgba(255,255,255,.12); color: #fff;
+  }
+  .side__foot { padding: 14px 22px 20px; border-top: 1px solid rgba(255,255,255,.08); font-size: 12px; color: rgba(255,255,255,.7); }
+  .corpus { display: flex; gap: 10px; align-items: flex-start; }
+  .corpus i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-logo); margin-top: 6px; flex: none; box-shadow: 0 0 0 3px rgba(34,149,56,.25); }
+  .corpus strong { display: block; color: #fff; font-weight: 500; }
+
+  /* ---------- Barre supérieure ---------- */
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .top {
+    height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px;
+    background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+  }
+  .search {
+    flex: 1; min-width: 0; max-width: 520px; display: flex; align-items: center; gap: 10px;
+    height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
+    color: var(--ink-3);
+  }
+  .search svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+  .search span { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  kbd { font: 500 11px var(--sans); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; color: var(--ink-2); }
+  .top__spacer { flex: 1; }
+  /* Logo couleur (JPEG à fond blanc) : uniquement sur surface blanche. Le cadre recadre les marges blanches du fichier sans en modifier le rendu. */
+  .logo-light { display: none; width: 112px; aspect-ratio: 1844 / 485; overflow: hidden; flex: none; }
+  .logo-light img { display: block; width: 105.26%; max-width: none; margin: -5.26% 0 0 -2.6%; }
+  .iconbtn { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; border: 0; background: none; cursor: pointer; color: var(--ink-2); }
+  .iconbtn:hover { background: var(--paper); }
+  .iconbtn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+  .iconbtn .dot { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--green-700); color: #fff; font-size: 10px; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff; }
+  .me { display: flex; align-items: center; gap: 10px; padding-left: 16px; border-left: 1px solid var(--line); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--navy-100); color: var(--navy-900); display: grid; place-items: center; font-weight: 600; font-size: 12.5px; }
+  .me p { margin: 0; line-height: 1.25; }
+  .me small { color: var(--ink-3); font-size: 12px; }
+
+  /* ---------- Contenu ---------- */
+  .content { padding: 36px 32px 56px; max-width: 1240px; width: 100%; margin: 0 auto; }
+  .hello { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .overline { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+  h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 1.15; margin: 6px 0 8px; color: var(--navy-900); letter-spacing: -.01em; }
+  .hello p { margin: 0; color: var(--ink-2); max-width: 620px; }
+  .hello p a { color: var(--green-700); font-weight: 500; border-bottom: 1px solid rgba(21,119,31,.3); }
+  .actions { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 500; font-size: 13.5px; cursor: pointer; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+  .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .btn--ghost { background: var(--surface); border-color: var(--line); color: var(--navy-900); }
+  .btn--ghost:hover { border-color: #CFC8BA; }
+  .btn--primary { background: var(--green-700); color: #fff; }
+  .btn--primary:hover { background: #126A1B; }
+
+  /* Bloc assistant */
+  .ask {
+    margin-top: 28px; display: grid; grid-template-columns: 1fr 300px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  .ask__main { padding: 24px 26px 22px; }
+  .ask__title { display: flex; align-items: baseline; gap: 10px; }
+  .ask__title h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 20px; color: var(--navy-900); }
+  .ask__title span { font-size: 12.5px; color: var(--ink-3); }
+  .field {
+    margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: #FDFCFA;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field:focus-within { border-color: var(--blue-logo); box-shadow: 0 0 0 3px rgba(1,41,88,.08); }
+  .field textarea { width: 100%; border: 0; resize: none; background: transparent; padding: 14px 16px 6px; font: 15px/1.5 var(--sans); color: var(--ink); outline: none; min-height: 64px; }
+  .field textarea::placeholder { color: var(--ink-3); }
+  .field__bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px 12px; flex-wrap: wrap; }
+  .scope { display: flex; gap: 4px; flex-wrap: wrap; }
+  .scope button { border: 1px solid transparent; background: none; padding: 4px 10px; border-radius: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+  .scope button:hover { background: var(--paper); }
+  .scope button[aria-pressed="true"] { border-color: var(--line); background: var(--surface); color: var(--navy-900); font-weight: 500; }
+  .field__bar .btn { margin-left: auto; }
+  .suggest { margin-top: 14px; display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); }
+  .suggest a { color: var(--blue-logo); }
+  .suggest a:hover { color: var(--green-700); text-decoration: underline; text-underline-offset: 3px; }
+
+  .ask__aside { border-left: 1px solid var(--line-soft); background: #FBFAF7; padding: 24px 24px 22px; }
+  .eyebrow { font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; margin: 0 0 12px; }
+  .rel__bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+  .rel__bar span { display: block; height: 100%; }
+  .rel__list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 9px; }
+  .rel__list li { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--ink-2); }
+  .rel__list i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .rel__list b { margin-left: auto; color: var(--ink); font-weight: 600; }
+  .rel__note { margin: 16px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+
+  /* Indicateurs */
+  .kpis { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .kpi { padding: 18px 22px 18px 0; }
+  .kpi + .kpi { padding-left: 22px; border-left: 1px solid var(--line); }
+  .kpi__label { font-size: 12.5px; color: var(--ink-2); }
+  .kpi__value { font-family: var(--serif); font-size: 30px; font-weight: 500; color: var(--navy-900); line-height: 1.2; margin-top: 4px; }
+  .kpi__value small { font-family: var(--sans); font-size: 14px; color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+  .kpi__delta { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .kpi__delta .up { color: var(--green-700); font-weight: 500; }
+
+  /* Grille principale */
+  .grid { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px 0; flex-wrap: wrap; }
+  .panel__head h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 19px; color: var(--navy-900); }
+  .link { font-size: 13px; color: var(--green-700); font-weight: 500; }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tabs { display: flex; gap: 18px; padding: 0 22px; margin-top: 12px; border-bottom: 1px solid var(--line-soft); }
+  .tabs button { background: none; border: 0; padding: 8px 0 10px; font-size: 13px; color: var(--ink-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected="true"] { color: var(--navy-900); font-weight: 500; border-bottom-color: var(--navy-900); }
+
+  /* Veille : façon revue de presse */
+  .news { list-style: none; margin: 0; padding: 0 22px; }
+  .news li { display: grid; grid-template-columns: 64px 1fr; gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--line-soft); }
+  .news li:last-child { border-bottom: 0; }
+  .date { text-align: left; }
+  .date b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 500; color: var(--navy-900); line-height: 1; }
+  .date span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--ink-3); }
+  .meta .auth { color: var(--ink-2); font-weight: 500; }
+  .meta .sep { width: 3px; height: 3px; border-radius: 50%; background: #C4BEB2; }
+  .new { display: inline-flex; align-items: center; gap: 5px; color: var(--green-700); font-weight: 500; }
+  .new::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green-logo); }
+  .news h3 { margin: 6px 0 4px; font-family: var(--serif); font-weight: 500; font-size: 17px; line-height: 1.35; color: var(--ink); }
+  .news h3 a:hover { color: var(--blue-logo); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .news p { margin: 0; color: var(--ink-2); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .news .foot { margin-top: 8px; display: flex; gap: 16px; font-size: 12px; color: var(--ink-3); }
+  .news .foot a { color: var(--blue-logo); font-weight: 500; }
+  .demo-tag { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-3); }
+
+  /* Tableau des questions */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 12px 22px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+  td { padding: 13px 22px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { transition: background .12s; cursor: pointer; }
+  tbody tr:hover { background: #FBFAF7; }
+  td.q { color: var(--ink); font-weight: 500; max-width: 380px; }
+  td.q small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+  td.q span { display: block; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.muted { color: var(--ink-3); white-space: nowrap; }
+  .num { text-align: right; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+  .status svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .s-ok { color: var(--ok); } .s-warn { color: var(--warn); } .s-risk { color: var(--risk); } .s-info { color: var(--blue-logo); }
+
+  /* Colonne droite */
+  .stack { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .todo { list-style: none; margin: 10px 0 0; padding: 0 22px 8px; }
+  .todo li { padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  .todo li:last-child { border-bottom: 0; }
+  .todo .kind { font-size: 11.5px; color: var(--ink-3); letter-spacing: .03em; display: flex; justify-content: space-between; }
+  .todo .title { margin: 3px 0 6px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .todo .title:hover { color: var(--blue-logo); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 9px 2px 8px; border-radius: 20px; }
+  .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill--warn { background: var(--warn-100); color: #8A5A12; }
+  .pill--info { background: var(--navy-100); color: var(--navy-900); }
+  .pill--neutral { background: var(--paper); color: var(--ink-2); border: 1px solid var(--line); }
+  .pill--ok { background: var(--green-100); color: #0F5E17; }
+
+  .chart { padding: 6px 22px 18px; position: relative; }
+  .chart__sum { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 8px; }
+  .chart__sum b { font-family: var(--serif); font-size: 24px; font-weight: 500; color: var(--navy-900); }
+  .chart__sum span { font-size: 12.5px; color: var(--ink-3); }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .tick { font: 11px var(--sans); fill: var(--ink-3); }
+  .chart .grid-line { stroke: var(--line-soft); stroke-width: 1; }
+  .chart .bar { fill: var(--blue-logo); transition: fill .12s; }
+  .chart .bar.is-current { fill: var(--navy-900); }
+  .chart .hit:hover + .bar, .chart .hit:focus + .bar { fill: var(--green-700); }
+  .chart .hit { fill: transparent; cursor: default; outline: none; }
+  .chart .lbl { font: 600 11px var(--sans); fill: var(--ink); }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px;
+    padding: 6px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -100%);
+    opacity: 0; transition: opacity .1s;
+  }
+  .tip b { font-weight: 600; }
+
+  .shortcuts { list-style: none; margin: 6px 0 0; padding: 0 10px 10px; }
+  .shortcuts a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--ink); font-size: 13.5px; }
+  .shortcuts a:hover { background: var(--paper); }
+  .shortcuts svg { width: 17px; height: 17px; stroke: var(--blue-logo); fill: none; stroke-width: 1.6; flex: none; }
+  .shortcuts .chev { margin-left: auto; stroke: var(--ink-3); width: 14px; height: 14px; }
+
+  .disclaimer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .ask { grid-template-columns: minmax(0, 1fr); }
+    .ask__aside { border-left: 0; border-top: 1px solid var(--line-soft); }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .logo-light { display: block; }
+    .search kbd { display: none; }
+    .top { gap: 12px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .content, .top { padding-left: 16px; padding-right: 16px; }
+    .me div { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 4h11v16H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M16 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2h-2M8 8h5M8 11.5h5M8 15h3"/></symbol>
+    <symbol id="i-letter" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 15.5h7M9 8.5h2"/></symbol>
+    <symbol id="i-tax" viewBox="0 0 24 24"><path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z"/></symbol>
+    <symbol id="i-expert" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1-2.8 3.5-4.3 6.5-4.3s5.5 1.5 6.5 4.3"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-4.8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12.5 9.5 15 12l-2.5 2.5"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 7h8M8.5 11h.1M12 11h.1M15.5 11h.1M8.5 14.5h.1M12 14.5h.1M15.5 14.5h.1M8.5 18h.1M12 18h.1M15.5 18h.1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ================= Barre latérale ================= -->
+  <aside class="side" aria-label="Navigation principale">
+    <div class="side__brand">
+      <img src="../public/logo-amen-dark.png" alt="Amen Invest" />
+      <p class="side__product"><b>BNI-AI</b> · Bibliothèque normative intelligente</p>
+    </div>
+    <nav class="nav">
+      <a href="#" class="is-active" aria-current="page"><svg><use href="#i-home"/></svg>Tableau de bord</a>
+
+      <div class="nav__group">
+        <p class="nav__label">Recherche</p>
+        <a href="#"><svg><use href="#i-chat"/></svg>Assistant réglementaire</a>
+        <a href="#"><svg><use href="#i-history"/></svg>Historique des questions</a>
+        <a href="#"><svg><use href="#i-news"/></svg>Actualités réglementaires<span class="count">3</span></a>
+      </div>
+
+      <div class="nav__group">
+        <p class="nav__label">Conseil client</p>
+        <a href="#"><svg><use href="#i-letter"/></svg>Lettres patrimoniales</a>
+        <a href="#"><svg><use href="#i-tax"/></svg>Conseil fiscal</a>
+      </div>
+
+      <div class="nav__group">
+        <p class="nav__label">Suivi</p>
+        <a href="#"><svg><use href="#i-expert"/></svg>Mes expertises<span class="count">2</span></a>
+        <a href="#"><svg><use href="#i-user"/></svg>Profil</a>
+      </div>
+    </nav>
+    <div class="side__foot">
+      <div class="corpus">
+        <i aria-hidden="true"></i>
+        <div><strong>Corpus à jour</strong>Dernière intégration le 15 oct. 2026</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= Zone principale ================= -->
+  <div class="main">
+    <header class="top">
+      <a class="logo-light" href="#" aria-label="Amen Invest — accueil"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></a>
+      <label class="search" aria-label="Recherche globale">
+        <svg><use href="#i-search"/></svg>
+        <span>Rechercher un texte, une question, un dossier…</span>
+        <kbd>Ctrl</kbd><kbd>K</kbd>
+      </label>
+      <div class="top__spacer"></div>
+      <button class="iconbtn" aria-label="Notifications, 2 non lues"><svg><use href="#i-bell"/></svg><span class="dot">2</span></button>
+      <div class="me">
+        <span class="avatar">AB</span>
+        <div><p>Amine Ben Salah</p><small>Collaborateur · Gestion privée</small></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- En-tête -->
+      <section class="hello">
+        <div>
+          <span class="overline">Lundi 26 octobre 2026</span>
+          <h1>Bonjour Amine.</h1>
+          <p>Trois textes ont été intégrés au corpus depuis votre dernière visite, et une demande d’expertise attend un complément de votre part. <a href="#">Voir la demande</a></p>
+        </div>
+        <div class="actions">
+          <a class="btn btn--ghost" href="#"><svg><use href="#i-letter"/></svg>Nouvelle lettre</a>
+          <a class="btn btn--ghost" href="#"><svg><use href="#i-folder"/></svg>Nouveau dossier fiscal</a>
+        </div>
+      </section>
+
+      <!-- Assistant -->
+      <section class="ask" aria-labelledby="ask-title">
+        <div class="ask__main">
+          <div class="ask__title">
+            <h2 id="ask-title">Interroger la bibliothèque normative</h2>
+            <span>Réponses sourcées, avec indice de fiabilité</span>
+          </div>
+          <div class="field">
+            <textarea rows="2" placeholder="Ex. : Quelles sont les obligations de reporting d’un intermédiaire en Bourse auprès du CMF ?"></textarea>
+            <div class="field__bar">
+              <div class="scope" role="group" aria-label="Domaine de recherche">
+                <button aria-pressed="true">Tous les domaines</button>
+                <button aria-pressed="false">Marché financier</button>
+                <button aria-pressed="false">Fiscalité</button>
+                <button aria-pressed="false">Conformité LAB/FT</button>
+                <button aria-pressed="false">Juridique</button>
+              </div>
+              <button class="btn btn--primary">Rechercher<svg><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+          <div class="suggest">
+            <span>Questions fréquentes :</span>
+            <a href="#">Fiscalité des plus-values sur titres cotés</a>
+            <a href="#">Plafond de versement CEA</a>
+            <a href="#">Procédure interne en cas de suspicion LAB/FT</a>
+          </div>
+        </div>
+        <aside class="ask__aside" aria-labelledby="rel-title">
+          <p class="eyebrow" id="rel-title">Fiabilité de vos réponses · 30 j</p>
+          <div class="rel__bar" role="img" aria-label="9 confirmées, 4 à vérifier, 1 soumise à un expert sur 14 réponses">
+            <span style="flex:9;background:var(--ok)"></span>
+            <span style="flex:4;background:var(--warn)"></span>
+            <span style="flex:1;background:var(--risk)"></span>
+          </div>
+          <ul class="rel__list">
+            <li><i style="background:var(--ok)"></i>Confirmées par les sources<b>9</b></li>
+            <li><i style="background:var(--warn)"></i>À vérifier<b>4</b></li>
+            <li><i style="background:var(--risk)"></i>Transmises à un expert<b>1</b></li>
+          </ul>
+          <p class="rel__note">Indice calculé à partir de la concordance des sources citées. Il ne remplace pas la validation d’un expert.</p>
+        </aside>
+      </section>
+
+      <!-- Indicateurs -->
+      <section class="kpis" aria-label="Indicateurs du mois">
+        <div class="kpi">
+          <div class="kpi__label">Questions posées en octobre</div>
+          <div class="kpi__value">14</div>
+          <div class="kpi__delta"><span class="up">+4</span> par rapport à septembre</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Taux de réponses confirmées</div>
+          <div class="kpi__value">64<small>%</small></div>
+          <div class="kpi__delta">Moyenne de l’équipe : 58 %</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Expertises en cours</div>
+          <div class="kpi__value">2</div>
+          <div class="kpi__delta">dont 1 en attente du comité</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Délai moyen de réponse expert</div>
+          <div class="kpi__value">2,5<small>jours</small></div>
+          <div class="kpi__delta">Sur les 90 derniers jours</div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <!-- Colonne principale -->
+        <div class="stack">
+          <section class="panel" aria-labelledby="veille-title">
+            <div class="panel__head">
+              <h2 id="veille-title">Veille réglementaire</h2>
+              <a class="link" href="#">Toutes les actualités</a>
+            </div>
+            <div class="tabs" role="tablist">
+              <button role="tab" aria-selected="true">Tout</button>
+              <button role="tab" aria-selected="false">Marché financier</button>
+              <button role="tab" aria-selected="false">Fiscalité</button>
+              <button role="tab" aria-selected="false">Conformité</button>
+            </div>
+            <ul class="news">
+              <li>
+                <div class="date"><b>15</b><span>sept. 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Conseil du Marché Financier</span><span class="sep"></span><span>Circulaire</span><span class="sep"></span><span>Marché financier</span><span class="new">Nouveau</span></div>
+                  <h3><a href="#">Obligations de reporting des intermédiaires en Bourse</a></h3>
+                  <p>Précise la périodicité et le format des états à transmettre au régulateur, ainsi que les délais applicables aux opérations pour compte de tiers.</p>
+                  <div class="foot"><span>Intégrée au corpus le 18 sept.</span><span class="demo-tag">Démo</span><a href="#">Lire la synthèse</a></div>
+                </div>
+              </li>
+              <li>
+                <div class="date"><b>01</b><span>août 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Ministère des Finances</span><span class="sep"></span><span>Note</span><span class="sep"></span><span>Fiscalité</span></div>
+                  <h3><a href="#">Fiscalité des plus-values de cession de titres cotés</a></h3>
+                  <p>Rappelle les modalités de détermination de la base imposable et les cas d’exonération applicables aux personnes physiques résidentes.</p>
+                  <div class="foot"><span>Intégrée au corpus le 4 août</span><span class="demo-tag">Démo</span><a href="#">Lire la synthèse</a></div>
+                </div>
+              </li>
+              <li>
+                <div class="date"><b>20</b><span>juin 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Conseil du Marché Financier</span><span class="sep"></span><span>Circulaire</span><span class="sep"></span><span>Marché financier</span></div>
+                  <h3><a href="#" lang="ar" dir="rtl" style="font-family: var(--sans)">منشور توضيحي — واجبات الوسطاء في البورصة</a></h3>
+                  <p>Version arabe de la circulaire relative aux devoirs des intermédiaires en Bourse envers leur clientèle.</p>
+                  <div class="foot"><span>Intégrée au corpus le 24 juin</span><span class="demo-tag">Démo</span><a href="#">Lire la synthèse</a></div>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel" aria-labelledby="q-title">
+            <div class="panel__head" style="padding-bottom:6px">
+              <h2 id="q-title">Mes dernières questions</h2>
+              <a class="link" href="#">Historique complet</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Question</th><th>Fiabilité</th><th class="num">Sources</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="q"><span>Fiscalité des plus-values — titres cotés</span><small>Fiscalité</small></td>
+                    <td><span class="status s-ok"><svg><use href="#i-check"/></svg>Confirmée</span></td>
+                    <td class="num">3</td>
+                    <td class="muted">22 oct.</td>
+                  </tr>
+                  <tr>
+                    <td class="q"><span>Délai de transmission des états trimestriels au CMF</span><small>Marché financier</small></td>
+                    <td><span class="status s-ok"><svg><use href="#i-check"/></svg>Confirmée</span></td>
+                    <td class="num">2</td>
+                    <td class="muted">21 oct.</td>
+                  </tr>
+                  <tr>
+                    <td class="q"><span>Plafond CEA applicable pour un couple marié</span><small>Fiscalité</small></td>
+                    <td><span class="status s-warn"><svg><use href="#i-alert"/></svg>À vérifier</span></td>
+                    <td class="num">1</td>
+                    <td class="muted">19 oct.</td>
+                  </tr>
+                  <tr>
+                    <td class="q"><span>Procédure interne en cas de suspicion LAB/FT sur un dossier client</span><small>Conformité</small></td>
+                    <td><span class="status s-risk"><svg><use href="#i-forward"/></svg>Transmise à un expert</span></td>
+                    <td class="num">1</td>
+                    <td class="muted">14 oct.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Colonne latérale -->
+        <div class="stack">
+          <section class="panel" aria-labelledby="todo-title">
+            <div class="panel__head">
+              <h2 id="todo-title">À traiter</h2>
+              <a class="link" href="#">Tout voir</a>
+            </div>
+            <ul class="todo">
+              <li>
+                <div class="kind"><span>Expertise fiscale · EXP-0142</span><span>il y a 2 j</span></div>
+                <div class="title"><a href="#">Le plafond CEA de notre scénario est-il à jour&nbsp;?</a></div>
+                <span class="pill pill--warn">Complément demandé</span>
+              </li>
+              <li>
+                <div class="kind"><span>Expertise juridique · EXP-0139</span><span>il y a 5 j</span></div>
+                <div class="title"><a href="#">Procédure interne en cas de suspicion LAB/FT</a></div>
+                <span class="pill pill--info">Assignée à K. Haddad</span>
+              </li>
+              <li>
+                <div class="kind"><span>Lettre patrimoniale</span><span>hier</span></div>
+                <div class="title"><a href="#">Lettre T4 2026 — clientèle privée</a></div>
+                <span class="pill pill--neutral">Brouillon</span>
+              </li>
+              <li>
+                <div class="kind"><span>Dossier fiscal · Fatma Jaziri</span><span>il y a 3 j</span></div>
+                <div class="title"><a href="#">Déclaration annuelle et optimisation CEA</a></div>
+                <span class="pill pill--ok">Simulation prête</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel" aria-labelledby="act-title">
+            <div class="panel__head">
+              <h2 id="act-title">Mon activité</h2>
+            </div>
+            <div class="chart">
+              <div class="chart__sum"><b>57</b><span>questions sur 6 mois</span></div>
+              <svg id="chart" viewBox="0 0 296 130" role="img" aria-label="Questions posées par mois, de mai à octobre 2026 : 6, 9, 7, 11, 10, 14"></svg>
+              <div class="tip" id="tip"></div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="sc-title">
+            <div class="panel__head">
+              <h2 id="sc-title">Outils</h2>
+            </div>
+            <ul class="shortcuts">
+              <li><a href="#"><svg><use href="#i-calc"/></svg>Simulateur CEA<svg class="chev"><use href="#i-chev"/></svg></a></li>
+              <li><a href="#"><svg><use href="#i-tax"/></svg>Impôt sur la fortune<svg class="chev"><use href="#i-chev"/></svg></a></li>
+              <li><a href="#"><svg><use href="#i-letter"/></svg>Déclaration annuelle<svg class="chev"><use href="#i-chev"/></svg></a></li>
+              <li><a href="#"><svg><use href="#i-expert"/></svg>Demander une expertise<svg class="chev"><use href="#i-chev"/></svg></a></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — les textes et références affichés sont des contenus de démonstration et ne constituent pas des sources officielles.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Histogramme mensuel : une seule série, barres fines, survol avec info-bulle
+  (function () {
+    const data = [['Mai', 6], ['Juin', 9], ['Juil.', 7], ['Août', 11], ['Sept.', 10], ['Oct.', 14]]
+    const svg = document.getElementById('chart')
+    const tip = document.getElementById('tip')
+    const W = 296, H = 130, top = 16, bottom = 22, max = 15
+    const plotH = H - top - bottom
+    const slot = W / data.length, bw = 22
+    const ns = 'http://www.w3.org/2000/svg'
+    const el = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); return e }
+
+    ;[0, 5, 10, 15].forEach((v) => {
+      const y = top + plotH - (v / max) * plotH
+      svg.appendChild(el('line', { x1: 0, x2: W, y1: y, y2: y, class: 'grid-line' }))
+    })
+
+    data.forEach(([m, v], i) => {
+      const x = i * slot + (slot - bw) / 2
+      const h = (v / max) * plotH
+      const y = top + plotH - h
+      const r = 4
+      const hit = el('rect', { x: i * slot, y: top, width: slot, height: plotH, class: 'hit', tabindex: 0 })
+      const path = `M${x},${top + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${top + plotH} Z`
+      const bar = el('path', { d: path, class: 'bar' + (i === data.length - 1 ? ' is-current' : '') })
+      svg.appendChild(hit)
+      svg.appendChild(bar)
+      const t = el('text', { x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick' })
+      t.textContent = m
+      svg.appendChild(t)
+      if (i === data.length - 1) {
+        const l = el('text', { x: x + bw / 2, y: y - 6, 'text-anchor': 'middle', class: 'lbl' })
+        l.textContent = v
+        svg.appendChild(l)
+      }
+      const show = () => {
+        const box = svg.getBoundingClientRect(), k = box.width / W
+        tip.innerHTML = `${m} 2026 · <b>${v}</b> question${v > 1 ? 's' : ''}`
+        tip.style.left = 22 + (x + bw / 2) * k + 'px'
+        tip.style.top = svg.offsetTop + y * k - 8 + 'px'
+        tip.style.opacity = 1
+      }
+      const hide = () => (tip.style.opacity = 0)
+      hit.addEventListener('mouseenter', show)
+      hit.addEventListener('focus', show)
+      hit.addEventListener('mouseleave', hide)
+      hit.addEventListener('blur', hide)
+    })
+
+    // Sélecteurs visuels (maquette)
+    document.querySelectorAll('.scope button').forEach((b) =>
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.scope button').forEach((x) => x.setAttribute('aria-pressed', 'false'))
+        b.setAttribute('aria-pressed', 'true')
+      }),
+    )
+    document.querySelectorAll('.tabs button').forEach((b) =>
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', 'false'))
+        b.setAttribute('aria-selected', 'true')
+      }),
+    )
+  })()
+</script>
+</body>
+</html>
