@@ -1,11 +1,28 @@
+# --- Frontend (Node / Vite)
 node_modules
 dist
 dist-ssr
 *.local
-.DS_Store
+
+# --- Backend (Python)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# --- Secrets : seul .env.example est versionné
 .env
 .env.*
 !.env.example
 
-# Vidéos de démo (volumineuses, non versionnées)
+# --- Données locales de la stack (ancré à la racine : ne pas ignorer frontend/src/data)
+/data/
+
+# --- Éditeurs / système
+.idea/
+.vscode/
+.DS_Store
+
+# --- Vidéos de démo (volumineuses, non versionnées)
 *.mp4
