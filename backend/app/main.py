@@ -1,9 +1,21 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import health
+from . import health, storage
 
-app = FastAPI(title="BNI-AI API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Dans un thread : les tentatives espacées ne bloquent pas la boucle asynchrone.
+    # En cas d'échec, ensure_bucket se contente d'écrire un avertissement dans les logs.
+    await asyncio.to_thread(storage.ensure_bucket)
+    yield
+
+
+app = FastAPI(title="BNI-AI API", version="0.1.0", lifespan=lifespan)
 
 # Autorise l'interface React (Vite, frontend/) à appeler l'API en développement.
 app.add_middleware(
