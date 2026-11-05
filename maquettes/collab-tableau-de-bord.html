@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tableau de bord collaborateur · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .quick { display: grid; grid-template-columns: minmax(0, 1fr) 320px; margin-bottom: 28px; overflow: hidden; }
+  .quick__ask { padding: 24px 26px 22px; }
+  .quick__ask .h2 { display: flex; gap: 10px; align-items: center; }
+  .quick__ask .h2 .i { color: var(--blue); }
+  .askbox { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: #FDFCFA; transition: border-color var(--ease), box-shadow var(--ease); }
+  .askbox:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(30,59,137,.1); }
+  .askbox textarea { width: 100%; border: 0; resize: none; background: transparent; padding: 14px 16px 6px; font-size: 15px; line-height: 1.5; outline: none; min-height: 64px; }
+  .askbox textarea::placeholder { color: var(--ink-3); }
+  .askbox__bar { display: flex; align-items: center; gap: 12px; padding: 8px 10px 10px 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+  .askbox__bar .btn { margin-left: auto; }
+  .askbox__bar span { display: inline-flex; gap: 6px; align-items: center; }
+  .askbox__bar .i { width: 14px; height: 14px; }
+  .examples { margin-top: 16px; }
+  .examples ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+  .examples a { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; color: var(--blue); padding: 3px 0; }
+  .examples a::before { content: '→'; color: var(--ink-3); }
+  .examples a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .quick__links { border-left: 1px solid var(--line-soft); background: var(--surface-2); display: flex; flex-direction: column; }
+  .quick__links a { display: grid; grid-template-columns: 34px minmax(0, 1fr) 14px; gap: 12px; align-items: center; padding: 18px 22px; flex: 1; transition: background var(--ease); }
+  .quick__links a + a { border-top: 1px solid var(--line-soft); }
+  .quick__links a:hover { background: #F5F2EC; }
+  .quick__links .ic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--navy); }
+  .quick__links .ic.mod { color: var(--blue); background: var(--blue-100); border-color: #D5DDEE; }
+  .quick__links b { display: block; font-weight: 500; color: var(--ink); line-height: 1.35; }
+  .quick__links small { font-size: 12px; color: var(--ink-3); }
+  .quick__links .chev { width: 14px; height: 14px; color: var(--ink-3); }
+  .kpis { --cols: 5; margin-bottom: 32px; }
+
+  .answers { list-style: none; margin: 0; padding: 4px 22px 6px; }
+  .answers li { padding: 16px 0; }
+  .answers li + li { border-top: 1px solid var(--line-soft); }
+  .answers .who { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-3); }
+  .answers .avatar { width: 26px; height: 26px; font-size: 10.5px; }
+  .answers .who b { color: var(--ink-2); font-weight: 500; }
+  .answers .q { margin: 8px 0 4px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .answers .q:hover { color: var(--blue); }
+  .answers p { margin: 0; font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .answers .foot { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
+  .type { font-size: 12px; color: var(--ink-3); white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+  .type .i { width: 14px; height: 14px; }
+
+  @media (max-width: 1100px) {
+    .quick { grid-template-columns: minmax(0, 1fr); }
+    .quick__links { border-left: 0; border-top: 1px solid var(--line-soft); }
+    .kpis { --cols: 3; }
+    .kpis .kpi:nth-child(4) { padding-left: 0; border-left: 0; }
+    .kpis .kpi:nth-child(n+4) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 860px) {
+    .kpis { --cols: 2; }
+    .kpis .kpi:nth-child(4) { padding-left: 20px; border-left: 1px solid var(--line); }
+    .kpis .kpi:nth-child(5) { padding-left: 0; border-left: 0; }
+    .quick__ask { padding: 20px 16px; }
+    .quick__links a { padding: 16px; }
+    .answers { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body data-role="collaborateur" data-page="dashboard">
+<div class="app">
+  <div class="main">
+    <main class="content">
+
+      <!-- Bienvenue -->
+      <section class="page-head">
+        <div>
+          <span class="overline">Lundi 26 octobre 2026</span>
+          <h1 class="h1">Bonjour Amine,</h1>
+          <p class="lead">retrouvez rapidement les informations réglementaires, juridiques et fiscales dont vous avez besoin.</p>
+        </div>
+      </section>
+
+      <!-- Indicateurs : valeurs de démonstration écrites en dur ; en React elles seront calculées à partir des données du prototype -->
+      <p class="small muted" style="margin:0 0 8px">Indicateurs de démonstration — dans le prototype React, ils seront calculés à partir des données enregistrées.</p>
+      <section class="kpis" aria-label="Indicateurs (valeurs de démonstration)">
+        <div class="kpi">
+          <div class="kpi__label">Questions posées</div>
+          <div class="kpi__value">14</div>
+          <div class="kpi__hint">dont 3 ces 7 derniers jours · <a href="collab-historique.html">historique</a></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Réponses confirmées</div>
+          <div class="kpi__value">9<small>sur 14</small></div>
+          <div class="kpi__hint">fiabilité ≥ 80 % (catégorie 1)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Questions en attente d’expertise</div>
+          <div class="kpi__value">2</div>
+          <div class="kpi__hint">1 au comité · 1 chez un expert</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Nouveautés réglementaires récentes</div>
+          <div class="kpi__value">3</div>
+          <div class="kpi__hint">validées, publiées ces 6 derniers mois</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label">Réponses validées par les experts</div>
+          <div class="kpi__value">2</div>
+          <div class="kpi__hint">dernière reçue le 24 oct.</div>
+        </div>
+      </section>
+
+      <!-- Accès rapide -->
+      <section class="panel quick" aria-labelledby="quick-title">
+        <h2 class="sr-only" id="quick-title">Accès rapide</h2>
+        <div class="quick__ask">
+          <h3 class="h2"><svg class="i"><use href="#i-chat"/></svg>Poser une question à l’assistant IA</h3>
+          <form class="askbox" action="collab-assistant.html" method="get">
+            <label class="sr-only" for="q">Votre question</label>
+            <textarea id="q" name="q" rows="2" required placeholder="Posez votre question en français ou en arabe…"></textarea>
+            <div class="askbox__bar">
+              <span><svg class="i"><use href="#i-globe"/></svg>Français · العربية</span>
+              <span><svg class="i"><use href="#i-db"/></svg>Corpus de démonstration mis à jour le 15 oct. 2026</span>
+              <button class="btn btn--primary" type="submit">Envoyer<svg class="i"><use href="#i-arrow"/></svg></button>
+            </div>
+          </form>
+          <div class="examples">
+            <span class="eyebrow">Exemples de questions</span>
+            <ul>
+              <li><a href="collab-assistant.html?q=Quels%20textes%20encadrent%20la%20fiscalit%C3%A9%20des%20plus-values%20de%20cession%20de%20titres%20cot%C3%A9s%20%3F">Quels textes encadrent la fiscalité des plus-values de cession de titres cotés ?</a></li>
+              <li><a href="collab-assistant.html?q=Quelles%20sont%20les%20obligations%20r%C3%A9glementaires%20applicables%20aux%20interm%C3%A9diaires%20en%20Bourse%20%3F">Quelles sont les obligations réglementaires applicables aux intermédiaires en Bourse ?</a></li>
+              <li><a href="collab-assistant.html?q=Existe-t-il%20une%20consultation%20valid%C3%A9e%20sur%20ce%20sujet%20%3F">Existe-t-il une consultation validée sur ce sujet ?</a></li>
+            </ul>
+          </div>
+        </div>
+        <nav class="quick__links" aria-label="Accès rapide">
+          <a href="collab-actualites.html">
+            <span class="ic"><svg class="i"><use href="#i-news"/></svg></span>
+            <span><b>Consulter les nouveautés réglementaires</b><small>3 nouveautés publiées ces 6 derniers mois</small></span>
+            <svg class="i chev"><use href="#i-chev"/></svg>
+          </a>
+          <a href="collab-expertises.html">
+            <span class="ic"><svg class="i"><use href="#i-expert"/></svg></span>
+            <span><b>Suivre mes demandes d’expertise</b><small>2 demandes en cours</small></span>
+            <svg class="i chev"><use href="#i-chev"/></svg>
+          </a>
+          <a href="conseil-dossier.html">
+            <span class="ic mod"><svg class="i"><use href="#i-report"/></svg></span>
+            <span><b>Créer un rapport personnalisé</b><small>Module Conseil patrimonial et fiscal</small></span>
+            <svg class="i chev"><use href="#i-chev"/></svg>
+          </a>
+        </nav>
+      </section>
+
+      <div class="grid-main">
+        <div class="stack">
+          <!-- Actualités récentes -->
+          <section class="panel" aria-labelledby="news-title">
+            <div class="panel__head">
+              <h2 class="h2" id="news-title">Actualités récentes</h2>
+              <a class="link" href="collab-actualites.html">Toutes les actualités</a>
+            </div>
+            <ul class="news" style="margin-top:6px">
+              <li>
+                <div class="date-block"><b>15</b><span>sept. 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Conseil du Marché Financier</span><span class="sep"></span><span>Circulaire</span><span class="sep"></span><span>Marché financier</span></div>
+                  <h3 class="h3"><a href="collab-actualite-detail.html?id=nov-1">Obligations de reporting des intermédiaires en Bourse</a></h3>
+                  <p>Précise la périodicité et le format des états à transmettre au régulateur, ainsi que les délais applicables aux opérations pour compte de tiers.</p>
+                  <div class="foot"><span class="demo-tag">Document fictif</span><a class="ext" href="https://www.cmf.tn" target="_blank" rel="noopener">Source officielle : cmf.tn<svg class="i"><use href="#i-ext"/></svg></a></div>
+                </div>
+              </li>
+              <li>
+                <div class="date-block"><b>01</b><span>août 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Ministère des Finances</span><span class="sep"></span><span>Instruction</span><span class="sep"></span><span>Fiscalité</span></div>
+                  <h3 class="h3"><a href="collab-actualite-detail.html?id=nov-2">Fiscalité des plus-values de cession de titres cotés</a></h3>
+                  <p>Rappelle les modalités de détermination de la base imposable et les cas d’exonération applicables aux personnes physiques résidentes.</p>
+                  <div class="foot"><span class="demo-tag">Document fictif</span><a class="ext" href="https://www.finances.gov.tn" target="_blank" rel="noopener">Source officielle : finances.gov.tn<svg class="i"><use href="#i-ext"/></svg></a></div>
+                </div>
+              </li>
+              <li>
+                <div class="date-block"><b>20</b><span>juin 2026</span></div>
+                <div>
+                  <div class="meta"><span class="auth">Conseil du Marché Financier</span><span class="sep"></span><span>Circulaire</span><span class="sep"></span><span>Marché financier</span><span class="sep"></span><span>Arabe</span></div>
+                  <h3 class="h3"><a href="collab-actualite-detail.html?id=nov-6" lang="ar" dir="rtl">منشور توضيحي — واجبات الوسطاء في البورصة</a></h3>
+                  <p>Circulaire en langue arabe relative aux devoirs des intermédiaires en Bourse envers leur clientèle.</p>
+                  <div class="foot"><span class="demo-tag">Document fictif</span><a class="ext" href="https://www.cmf.tn" target="_blank" rel="noopener">Source officielle : cmf.tn<svg class="i"><use href="#i-ext"/></svg></a></div>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Mes activités récentes -->
+          <section class="panel" aria-labelledby="act-title">
+            <div class="panel__head">
+              <h2 class="h2" id="act-title">Mes activités récentes</h2>
+              <a class="link" href="collab-historique.html">Historique complet</a>
+            </div>
+            <div class="tabs" role="tablist" id="act-tabs">
+              <button role="tab" aria-selected="true" data-value="all">Tout</button>
+              <button role="tab" aria-selected="false" data-value="question">Questions</button>
+              <button role="tab" aria-selected="false" data-value="answer">Réponses reçues</button>
+              <button role="tab" aria-selected="false" data-value="request">Demandes en cours</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="act-table">
+                <thead><tr><th>Activité</th><th>Statut</th><th class="nowrap">Date</th></tr></thead>
+                <tbody>
+                  <tr data-type="answer">
+                    <td><span class="type"><svg class="i"><use href="#i-expert"/></svg>Réponse d’expert · EXP-0131</span><span class="strong" style="display:block;margin-top:3px">Durée de conservation des pièces d’identification client</span></td>
+                    <td><span class="pill pill--ok">Réponse apportée</span></td>
+                    <td class="muted nowrap">24 oct.</td>
+                  </tr>
+                  <tr data-type="request">
+                    <td><span class="type"><svg class="i"><use href="#i-forward"/></svg>Demande d’expertise · EXP-0143</span><span class="strong" style="display:block;margin-top:3px">Plafond CEA applicable pour un couple marié</span></td>
+                    <td><span class="pill pill--warn">En attente de validation du comité</span></td>
+                    <td class="muted nowrap">22 oct.</td>
+                  </tr>
+                  <tr data-type="question">
+                    <td><span class="type"><svg class="i"><use href="#i-chat"/></svg>Question · Marché financier</span><span class="strong" style="display:block;margin-top:3px">Délai de transmission des états trimestriels au CMF</span></td>
+                    <td><span class="status s-ok"><svg class="i"><use href="#i-check"/></svg>Réponse confirmée · 86 %</span></td>
+                    <td class="muted nowrap">21 oct.</td>
+                  </tr>
+                  <tr data-type="request">
+                    <td><span class="type"><svg class="i"><use href="#i-forward"/></svg>Demande d’expertise · EXP-0139</span><span class="strong" style="display:block;margin-top:3px">Procédure interne en cas de suspicion LAB/FT</span></td>
+                    <td><span class="pill pill--info">Assignée à l’expert</span><span class="data sub" style="display:block;margin-top:4px;font-size:12px;color:var(--ink-3)">Karim Jlassi · expert juridique</span></td>
+                    <td class="muted nowrap">19 oct.</td>
+                  </tr>
+                  <tr data-type="question">
+                    <td><span class="type"><svg class="i"><use href="#i-chat"/></svg>Question · Conformité</span><span class="strong" style="display:block;margin-top:3px">Procédure interne en cas de suspicion LAB/FT sur un dossier client</span></td>
+                    <td><span class="status s-risk"><svg class="i"><use href="#i-forward"/></svg>À soumettre à un expert · 38 %</span></td>
+                    <td class="muted nowrap">19 oct.</td>
+                  </tr>
+                  <tr data-type="question">
+                    <td><span class="type"><svg class="i"><use href="#i-chat"/></svg>Question · Fiscalité</span><span class="strong" style="display:block;margin-top:3px">Plafond CEA applicable pour un couple marié</span></td>
+                    <td><span class="status s-warn"><svg class="i"><use href="#i-alert"/></svg>Validation nécessaire · 64 %</span></td>
+                    <td class="muted nowrap">19 oct.</td>
+                  </tr>
+                  <tr data-type="question">
+                    <td><span class="type"><svg class="i"><use href="#i-chat"/></svg>Question · Fiscalité</span><span class="strong" style="display:block;margin-top:3px">Fiscalité des plus-values — titres cotés</span></td>
+                    <td><span class="status s-ok"><svg class="i"><use href="#i-check"/></svg>Réponse confirmée · 92 %</span></td>
+                    <td class="muted nowrap">18 oct.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Dernières réponses validées par les experts -->
+        <div class="stack">
+          <section class="panel" aria-labelledby="exp-title">
+            <div class="panel__head">
+              <h2 class="h2" id="exp-title">Dernières réponses validées par les experts</h2>
+            </div>
+            <ul class="answers">
+              <li>
+                <div class="who"><span class="avatar">KJ</span><span><b>Karim Jlassi</b> · expert juridique</span></div>
+                <a class="q" href="collab-expertises.html?id=EXP-0131" style="display:block">Durée de conservation des pièces d’identification client</a>
+                <p>La réponse précise la procédure interne de démonstration applicable et renvoie aux documents de conformité intégrés au corpus.</p>
+                <div class="foot"><span>EXP-0131 · 24 oct.</span><span>3 sources citées</span></div>
+              </li>
+              <li>
+                <div class="who"><span class="avatar">IB</span><span><b>Inès Bouaziz</b> · expert fiscal</span></div>
+                <a class="q" href="collab-expertises.html?id=EXP-0127" style="display:block">Traitement des dividendes dans la déclaration annuelle</a>
+                <p>L’expert rappelle les éléments à vérifier dans le dossier et les réserves applicables au scénario de démonstration.</p>
+                <div class="foot"><span>EXP-0127 · 12 oct.</span><span>2 sources citées</span></div>
+              </li>
+            </ul>
+            <div class="panel__foot"><span class="small muted">Réponses capitalisées et réutilisables par l’assistant</span><a class="link" href="collab-expertises.html">Mes expertises</a></div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — textes, références, scores et personnes sont des données de démonstration. Les liens « source officielle » mènent aux sites des autorités, pas aux documents affichés.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script>
+  // Filtre des activités récentes
+  document.getElementById('act-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    const v = b.dataset.value
+    document.querySelectorAll('#act-table tbody tr').forEach((tr) => { tr.hidden = v !== 'all' && tr.dataset.type !== v })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demandes de comptes experts · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+</head>
+<body data-role="comite" data-page="comptes">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Expertise</span>
+          <h1 class="h1">Demandes de comptes experts</h1>
+          <p class="lead">Acceptez ou refusez les inscriptions des experts juridiques et fiscaux. Un compte n’est actif, et l’expert sélectionnable, qu’après acceptation.</p>
+        </div>
+      </section>
+      <div class="stack">
+        <section class="panel" aria-labelledby="p-t">
+          <div class="panel__head" style="padding-bottom:10px"><h2 class="h2" id="p-t">En attente de décision</h2><span class="small muted" id="p-count"></span></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Nom et prénom</th><th>Adresse e-mail</th><th>Spécialité</th><th>Date de demande</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="pending"></tbody></table></div>
+          <div class="empty" id="p-empty" hidden><p class="h3">Aucune demande en attente</p></div>
+        </section>
+        <section class="panel" aria-labelledby="h-t">
+          <div class="panel__head" style="padding-bottom:10px"><h2 class="h2" id="h-t">Suivi des demandes traitées</h2></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Nom et prénom</th><th>Spécialité</th><th>Demande</th><th>Décision</th><th>Statut</th><th>Motif</th></tr></thead><tbody id="history"></tbody></table></div>
+        </section>
+      </div>
+      <footer class="disclaimer"><span>Prototype BNI-AI — comptes fictifs ; aucun e-mail n’est envoyé.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-refuse" hidden role="dialog" aria-modal="true" aria-labelledby="mr-t">
+  <form class="modal" id="f-refuse" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mr-t">Refuser la demande de compte</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)" id="mr-who"></p>
+      <div class="field"><label for="mr-c">Motif du refus</label><textarea class="textarea" id="mr-c" rows="3"></textarea><span class="error" id="mr-err" hidden></span></div>
+      <p class="small muted" style="margin:0">Le compte reste inactif. La décision est conservée dans le journal d’audit.</p></div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--danger">Refuser la demande</button></div>
+  </form>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const ST = { en_attente: ['En attente', 'warn'], actif: ['Actif', 'ok'], refuse: ['Refusé', 'risk'] }
+  const spec = (s) => s === 'fiscal' ? 'Fiscale' : 'Juridique'
+  let target = null
+  function render() {
+    const acc = K.accounts()
+    const p = acc.filter((a) => a.status === 'en_attente')
+    $('pending').innerHTML = p.map((a) => `<tr><td class="strong">${a.name}</td><td class="muted">${a.email}</td><td>${spec(a.specialty)}</td><td class="muted nowrap">${a.date}</td><td>${K.pill(ST, a.status)}</td>
+      <td class="nowrap"><div class="btn-row"><button class="btn btn--danger btn--sm" data-refuse="${a.id}">Refuser la demande</button><button class="btn btn--primary btn--sm" data-accept="${a.id}">${ico('check')}Accepter la demande</button></div></td></tr>`).join('')
+    $('p-empty').hidden = p.length > 0
+    $('p-count').textContent = `${p.length} en attente`
+    $('history').innerHTML = acc.filter((a) => a.status !== 'en_attente').map((a) => `<tr><td class="strong">${a.name}<span class="sub">${a.email}</span></td><td>${spec(a.specialty)}</td><td class="muted nowrap">${a.date}</td>
+      <td class="muted nowrap">${a.decidedBy} · ${a.decidedAt}</td><td>${K.pill(ST, a.status)}</td><td class="small">${a.reason ? esc(a.reason) : '<span class="muted">—</span>'}</td></tr>`).join('')
+    K.refreshNav()
+  }
+  document.addEventListener('click', (e) => {
+    const acc = e.target.closest('[data-accept]'), ref = e.target.closest('[data-refuse]')
+    if (acc) {
+      const a = K.accounts().find((x) => x.id === acc.dataset.accept)
+      K.actions.acceptAccount(a.id); render()
+      toast(`Compte de ${a.name} activé — ajouté aux experts disponibles ; connexion autorisée`)
+      $('h-t').focus?.()
+    }
+    if (ref) {
+      target = K.accounts().find((x) => x.id === ref.dataset.refuse)
+      $('mr-who').textContent = `${target.name} · spécialité ${spec(target.specialty).toLowerCase()} · demande du ${target.date}`
+      $('mr-err').hidden = true; openModal('m-refuse')
+    }
+  })
+  $('f-refuse').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!$('mr-c').value.trim()) { $('mr-err').hidden = false; $('mr-err').innerHTML = `${ico('alert')}Le motif du refus est obligatoire.`; return $('mr-c').focus() }
+    K.actions.refuseAccount(target.id, $('mr-c').value.trim()); closeModal($('m-refuse'))
+    toast(`Demande de ${target.name} refusée — compte maintenu inactif`); render()
+  })
+  render()
+})()
+</script>
+</body>
+</html>

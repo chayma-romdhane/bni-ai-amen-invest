@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Historique des décisions · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+</head>
+<body data-role="comite" data-page="decisions">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Traçabilité</span>
+          <h1 class="h1">Historique des décisions</h1>
+          <p class="lead">Décisions du comité des risques sur les documents, les demandes d’expertise et les comptes experts.</p>
+        </div>
+        <a class="btn btn--ghost" href="comite-audit.html"><svg class="i"><use href="#i-shield"/></svg>Journal d’audit complet</a>
+      </section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Décisions</h2>
+        <div class="toolbar">
+          <div class="chips" role="group" aria-label="Type d’objet" id="f-type"><button aria-pressed="true" data-value="">Toutes</button><button aria-pressed="false" data-value="Document">Documents</button><button aria-pressed="false" data-value="Expertise">Expertises</button><button aria-pressed="false" data-value="Compte">Comptes experts</button></div>
+          <select class="select" id="f-who" aria-label="Membre du comité"><option value="">Tous les membres</option><option>Nabil Gharbi</option><option>Leila Mansouri</option></select>
+        </div>
+        <div class="count-line" id="count" role="status"></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Date</th><th>Membre du comité</th><th>Décision</th><th>Objet</th><th>Résultat</th><th>Motif ou commentaire</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — historique de démonstration, issu du journal d’audit simulé.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE
+  const $ = (id) => document.getElementById(id)
+  const RES = { refuse: ['Refusé', 'risk'], refusee: ['Refusée', 'risk'], integre: ['Intégré', 'ok'], valide: ['Validé', 'ok'], assignee: ['Assignée', 'info'], actif: ['Compte activé', 'ok'], en_analyse: ['Modifications demandées', 'warn'], en_attente_comite: ['Réassignée', 'info'] }
+  const link = (type, id) => type === 'Document' ? `comite-nouveautes.html?id=${id}` : type === 'Expertise' ? `comite-expertises.html?ref=${id}` : 'comite-comptes-experts.html'
+  let type = ''
+  function render() {
+    const who = $('f-who').value
+    const list = K.audit().filter((a) => a[8] && (!type || a[3] === type) && (!who || a[1] === who))
+    $('rows').innerHTML = list.map((a) => `<tr><td class="muted nowrap">${a[0]}</td><td class="nowrap">${a[1]}</td><td class="strong">${a[2]}</td>
+      <td class="nowrap"><a class="link-blue" href="${link(a[3], a[4])}">${a[3]} · ${a[4]}</a></td><td>${K.pill(RES, a[6])}</td><td class="small">${a[7] || '<span class="muted">—</span>'}</td></tr>`).join('')
+    $('count').textContent = `${list.length} décision${list.length > 1 ? 's' : ''}`
+  }
+  $('f-type').addEventListener('change', (e) => { type = e.detail; render() })
+  $('f-who').addEventListener('input', render)
+  render()
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Fichiers régénérables (captures, voix, images de contrôle, audio intermédiaire)
+build/
+.venv/
+__pycache__/

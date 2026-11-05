@@ -1,0 +1,98 @@
+{
+ "fps": 30,
+ "overlap": 0.6,
+ "scenes": [
+  {
+   "id": "accroche",
+   "voice": "n01",
+   "voiceAt": 1.2,
+   "tail": 1.4,
+   "min": 7.5
+  },
+  {
+   "id": "probleme",
+   "voice": "n02",
+   "voiceAt": 0.6,
+   "tail": 1.2
+  },
+  {
+   "id": "revelation",
+   "voice": "n03",
+   "voiceAt": 1.4,
+   "tail": 1.8
+  },
+  {
+   "id": "dashboard",
+   "voice": "n04",
+   "voiceAt": 0.6,
+   "tail": 1.6
+  },
+  {
+   "id": "question",
+   "voice": "n05",
+   "voiceAt": 0.5,
+   "tail": 1.0,
+   "min": 7.6
+  },
+  {
+   "id": "reponse",
+   "voice": "n06",
+   "voiceAt": 0.5,
+   "tail": 2.0
+  },
+  {
+   "id": "expert",
+   "voice": "n07",
+   "voiceAt": 0.5,
+   "tail": 1.8
+  },
+  {
+   "id": "espace-expert",
+   "voice": "n08",
+   "voiceAt": 0.5,
+   "tail": 1.6
+  },
+  {
+   "id": "comite",
+   "voice": "n09",
+   "voiceAt": 0.5,
+   "tail": 2.2
+  },
+  {
+   "id": "conseil-parcours",
+   "voice": "n10",
+   "voiceAt": 0.6,
+   "tail": 1.8
+  },
+  {
+   "id": "conseil-simulateurs",
+   "voice": "n11",
+   "voiceAt": 0.6,
+   "tail": 3.6
+  },
+  {
+   "id": "conseil-rapport",
+   "voice": "n12",
+   "voiceAt": 0.6,
+   "tail": 2.2
+  },
+  {
+   "id": "centralisation",
+   "voice": "n13",
+   "voiceAt": 0.7,
+   "tail": 2.4
+  },
+  {
+   "id": "valeur",
+   "voice": "n14",
+   "voiceAt": 0.7,
+   "tail": 2.2
+  },
+  {
+   "id": "signature",
+   "voice": "n15",
+   "voiceAt": 1.0,
+   "tail": 2.6
+  }
+ ]
+}

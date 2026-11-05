@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ajouter un document · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 980px; }
+  .drop { display: grid; place-items: center; gap: 6px; text-align: center; padding: 28px 20px; border: 1.5px dashed #CFC6B6; border-radius: var(--radius); background: var(--surface-2); cursor: pointer; transition: border-color var(--ease), background var(--ease); }
+  .drop:hover, .drop.is-over { border-color: var(--blue); background: var(--blue-100); }
+  .drop .i { width: 26px; height: 26px; color: var(--blue); }
+  .drop b { font-weight: 500; }
+  .drop small { color: var(--ink-3); font-size: 12px; }
+  .file-chip { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .file-chip .i { color: var(--blue); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+  .steps li:first-child { border-top: 0; }
+  .steps .st { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); margin-top: 1px; }
+  .steps li.is-run .st { border-color: var(--blue); border-right-color: transparent; animation: spin .8s linear infinite; }
+  .steps li.is-done .st { border: 0; background: var(--ok); position: relative; }
+  .steps li.is-done .st::after { content: ''; position: absolute; left: 7px; top: 4px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .steps b { font-weight: 500; display: block; }
+  .steps p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .section-title { font-family: var(--serif); font-size: 18px; font-weight: 500; color: var(--navy); margin: 0 0 14px; }
+</style>
+</head>
+<body data-role="comite" data-page="base">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <nav class="crumbs" aria-label="Fil d’Ariane"><a href="comite-base-documentaire.html">Base documentaire</a><svg class="i"><use href="#i-chev"/></svg><span>Ajouter un document</span></nav>
+      <section class="page-head" style="margin-bottom:20px">
+        <div>
+          <h1 class="h1">Ajout manuel d’un document</h1>
+          <p class="lead">Déposez un fichier et renseignez ses métadonnées. Le document ne sera jamais considéré comme publié avant la validation du comité.</p>
+        </div>
+      </section>
+      <div class="notice notice--demo" style="margin-bottom:20px"><svg class="i"><use href="#i-alert"/></svg><span><b>Analyse simulée.</b> Le prototype n’effectue ni reconnaissance de texte (OCR), ni calcul d’empreinte (SHA-256), ni ingestion réelle dans un moteur de recherche documentaire : les résultats affichés sont fictifs.</span></div>
+
+      <ol class="stepper" style="margin-bottom:22px" id="stepper"><li class="is-current">Dépôt et métadonnées</li><li>Analyse simulée</li><li>Confirmation</li></ol>
+
+      <!-- Étape 1 -->
+      <form class="panel" id="f-doc" novalidate>
+        <div class="panel__body" style="display:grid;gap:18px">
+          <div class="field">
+            <span class="label">Fichier</span>
+            <label class="drop" id="drop" for="file">
+              <svg class="i"><use href="#i-upload"/></svg>
+              <b>Déposez un fichier ou cliquez pour parcourir</b>
+              <small>PDF, DOCX, images (PNG, JPG), courriels (EML, MSG) ou fichiers texte (TXT)</small>
+            </label>
+            <input type="file" id="file" class="sr-only" accept=".pdf,.docx,.png,.jpg,.jpeg,.eml,.msg,.txt" aria-describedby="file-err" />
+            <div id="file-chip"></div>
+            <span class="error" id="file-err" hidden></span>
+          </div>
+          <div class="form-grid">
+            <div class="field span-2"><label for="title">Titre</label><input class="input" id="title" aria-describedby="title-err" /><span class="error" id="title-err" hidden></span></div>
+            <div class="field span-2"><label for="desc">Description</label><textarea class="textarea" id="desc" rows="2"></textarea></div>
+            <div class="field"><label for="type">Type de document</label><select class="select" id="type"></select></div>
+            <div class="field"><label for="domain">Domaine</label><select class="select" id="domain"></select></div>
+            <div class="field"><label for="auth">Autorité</label><select class="select" id="auth"></select></div>
+            <div class="field"><label for="lang">Langue</label><select class="select" id="lang"><option value="fr">Français</option><option value="ar">Arabe</option></select></div>
+            <div class="field"><label for="pub">Date de publication</label><input class="input" type="date" id="pub" /></div>
+            <div class="field"><label for="effect">Date d’effet</label><input class="input" type="date" id="effect" /></div>
+            <div class="field"><label for="ref">Référence</label><input class="input" id="ref" placeholder="Ex. : Réf. démo CMF-2026-12" /></div>
+            <div class="field"><label for="url">URL source</label><input class="input" type="url" id="url" placeholder="https://" /></div>
+            <div class="field span-2"><label for="comment">Commentaires</label><textarea class="textarea" id="comment" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="panel__foot"><a class="btn btn--quiet" href="comite-base-documentaire.html">Annuler</a><button class="btn btn--primary" type="submit"><svg class="i"><use href="#i-radar"/></svg>Lancer l’analyse simulée</button></div>
+      </form>
+
+      <!-- Étape 2 et 3 -->
+      <section class="panel" id="analysis" hidden aria-live="polite">
+        <div class="panel__body">
+          <h2 class="section-title">Analyse du document <span class="demo-tag">simulée</span></h2>
+          <ol class="steps" id="steps"></ol>
+        </div>
+        <div id="confirm" hidden>
+          <div class="panel__body" style="border-top:1px solid var(--line-soft)">
+            <h2 class="section-title">Confirmer ou corriger les métadonnées</h2>
+            <div class="form-grid">
+              <div class="field"><label for="c-type">Type proposé</label><select class="select" id="c-type"></select></div>
+              <div class="field"><label for="c-domain">Domaine proposé</label><select class="select" id="c-domain"></select></div>
+              <div class="field span-2"><label for="c-summary">Résumé des modifications</label><textarea class="textarea" id="c-summary" rows="3"></textarea></div>
+              <div class="field span-2"><label for="c-impact">Impact proposé</label><textarea class="textarea" id="c-impact" rows="2"></textarea></div>
+            </div>
+          </div>
+          <div class="panel__foot"><button class="btn btn--quiet" id="back" type="button">Modifier le dépôt</button><button class="btn btn--primary" id="submit-doc" type="button"><svg class="i"><use href="#i-check"/></svg>Confirmer le dépôt</button></div>
+        </div>
+      </section>
+
+      <section class="panel" id="done" hidden>
+        <div class="panel__body" style="display:grid;gap:14px">
+          <div class="notice notice--warn"><svg class="i"><use href="#i-clock"/></svg><span><b>Document déposé — en attente de validation du comité.</b> Il n’est ni publié dans les actualités ni utilisé par l’assistant tant qu’il n’a pas été validé.</span></div>
+          <div class="btn-row"><a class="btn btn--primary" id="go-review" href="comite-nouveautes.html">Examiner le document</a><a class="btn btn--ghost" href="comite-ajout-document.html">Ajouter un autre document</a></div>
+        </div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — analyse simulée ; aucun traitement réel du fichier.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, D = window.BNI_DATA, { ico, toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const opts = (obj) => Object.entries(obj).map(([k, v]) => `<option value="${k}">${typeof v === 'string' ? v : v.name}</option>`).join('')
+  $('type').innerHTML = $('c-type').innerHTML = opts(D.TYPES)
+  $('domain').innerHTML = $('c-domain').innerHTML = opts(D.DOMAINS)
+  $('auth').innerHTML = opts(D.AUTH)
+  let file = null, result = null
+
+  const err = (id, msg) => { const e = $(id + '-err'); e.hidden = !msg; e.innerHTML = msg ? `${ico('alert')}${msg}` : ''; const f = $(id); if (f) f.setAttribute('aria-invalid', msg ? 'true' : 'false') }
+  const ACCEPT = /\.(pdf|docx|png|jpe?g|eml|msg|txt)$/i
+  function setFile(f) {
+    if (!f) return
+    if (!ACCEPT.test(f.name)) { file = null; $('file-chip').innerHTML = ''; return err('file', 'Format non accepté. Formats acceptés : PDF, DOCX, images, courriels ou texte.') }
+    file = f; err('file', '')
+    $('file-chip').innerHTML = `<div class="file-chip">${ico('file')}<span><b style="font-weight:500">${f.name}</b> <span class="small muted">· ${(f.size / 1024).toFixed(0)} Ko</span></span></div>`
+    if (!$('title').value) $('title').value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+  }
+  $('file').addEventListener('change', (e) => setFile(e.target.files[0]))
+  const drop = $('drop')
+  ;['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over') }))
+  ;['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('is-over') }))
+  drop.addEventListener('drop', (e) => setFile(e.dataTransfer.files[0]))
+  window.__setTestFile = setFile // utilisé par le banc de test
+
+  function analyse() {
+    const t = $('title').value.toLowerCase()
+    const dup = D.NEWS.find((n) => t.length > 6 && (n.title.toLowerCase().includes(t) || t.includes(n.title.toLowerCase().slice(0, 18))))
+    const prev = /change|placement/.test(t) ? D.NEWS.find((n) => n.id === 'nov-d3') : /reporting/.test(t) ? D.NEWS.find((n) => n.id === 'nov-1') : null
+    const domain = /fiscal|impôt|plus-value|dividende/.test(t) ? 'fiscalite' : /lab|blanchiment|suspect/.test(t) ? 'conformite' : /bourse|cmf|intermédiaire|reporting/.test(t) ? 'marche_financier' : $('domain').value
+    return {
+      dup, prev, domain, type: $('type').value,
+      steps: [
+        ['Détection de doublon', dup ? `Document proche déjà présent : « ${dup.titleFr || dup.title} » (${dup.ref}). À vérifier avant validation.` : 'Aucun doublon détecté dans la base de démonstration.'],
+        ['Identification d’une version antérieure', prev ? `Version antérieure probable : ${prev.ref} (${D.fmt(prev.pub)}).` : 'Aucune version antérieure identifiée.'],
+        ['Classification du document', `Type proposé : ${D.TYPES[$('type').value]} · domaine proposé : ${D.DOMAINS[domain]}.`],
+        ['Résumé des modifications', 'Résumé généré à partir des métadonnées saisies (simulation).'],
+        ['Proposition d’impact', 'Impact proposé : revue des procédures internes concernées (simulation).'],
+      ],
+    }
+  }
+  $('f-doc').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const okFile = !!file, okTitle = $('title').value.trim().length > 2
+    err('file', okFile ? '' : 'Sélectionnez un fichier.'); err('title', okTitle ? '' : 'Le titre est requis.')
+    if (!okFile || !okTitle) return (okFile ? $('title') : $('drop')).focus()
+    result = analyse()
+    $('f-doc').hidden = true; $('analysis').hidden = false; $('confirm').hidden = true
+    document.querySelectorAll('#stepper li').forEach((li, i) => (li.className = i === 0 ? 'is-done' : i === 1 ? 'is-current' : ''))
+    $('steps').innerHTML = result.steps.map(([t]) => `<li><span class="st" aria-hidden="true"></span><div><b>${t}</b><p class="muted">En attente…</p></div></li>`).join('')
+    const lis = [...document.querySelectorAll('#steps li')]
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    lis.forEach((li, i) => {
+      setTimeout(() => { li.className = 'is-run'; li.querySelector('p').textContent = 'Analyse en cours (simulation)…' }, reduce ? 0 : i * 450)
+      setTimeout(() => {
+        li.className = 'is-done'; li.querySelector('p').textContent = result.steps[i][1]; li.querySelector('p').classList.remove('muted')
+        if (i === lis.length - 1) {
+          $('c-type').value = result.type; $('c-domain').value = result.domain
+          $('c-summary').value = $('desc').value.trim() || 'Résumé simulé : principaux changements à confirmer par le comité.'
+          $('c-impact').value = 'Revue des procédures internes concernées (proposition simulée).'
+          $('confirm').hidden = false
+          document.querySelectorAll('#stepper li').forEach((li2, j) => (li2.className = j < 2 ? 'is-done' : 'is-current'))
+          $('c-type').focus()
+        }
+      }, reduce ? 50 : i * 450 + 400)
+    })
+  })
+  $('back').addEventListener('click', () => { $('analysis').hidden = true; $('f-doc').hidden = false; document.querySelectorAll('#stepper li').forEach((li, i) => (li.className = i === 0 ? 'is-current' : '')); $('title').focus() })
+  $('submit-doc').addEventListener('click', () => {
+    const id = 'doc-' + Date.now().toString(36)
+    K.actions.addDoc({ id, title: $('title').value.trim(), type: $('c-type').value, auth: $('auth').value, pub: $('pub').value || '2026-10-26', effect: $('effect').value || undefined,
+      detected: '2026-10-26', domain: $('c-domain').value, lang: $('lang').value, status: 'en_attente_validation', ref: $('ref').value.trim() || 'Réf. démo DEP-' + id.slice(-5).toUpperCase(),
+      summary: $('c-summary').value.trim(), impact: $('c-impact').value.trim(), changes: [], similar: result.dup ? [result.dup.id] : [],
+      previous: result.prev ? { ref: result.prev.ref, date: result.prev.pub, label: 'Version antérieure probable', newsId: result.prev.id } : null, diff: [], manual: true, fileName: file.name })
+    $('analysis').hidden = true; $('done').hidden = false
+    $('go-review').href = 'comite-nouveautes.html?id=' + id
+    document.querySelectorAll('#stepper li').forEach((li) => (li.className = 'is-done'))
+    K.refreshNav()
+    toast('Document déposé — en attente de validation du comité')
+    $('go-review').focus()
+  })
+})()
+</script>
+</body>
+</html>

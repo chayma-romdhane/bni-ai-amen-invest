@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Questions assignées · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .data tbody tr { cursor: pointer; }
+  .data .q { min-width: 300px; max-width: 420px; }
+  .data .q .ai { display: block; margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+</style>
+</head>
+<body data-role="auto" data-roles="expert_juridique expert_fiscal" data-role-default="expert_juridique" data-page="questions">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Expertise</span>
+          <h1 class="h1">Questions assignées</h1>
+          <p class="lead">Votre file de travail : questions approuvées par le comité des risques et transmises à votre spécialité.</p>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">File des questions</h2>
+        <div class="toolbar">
+          <select class="select" id="f-status" aria-label="Statut"><option value="todo">À traiter</option><option value="assignee">En attente</option><option value="en_cours">En cours</option><option value="complements_demandes">Compléments demandés</option><option value="done">Traitées</option><option value="">Toutes</option></select>
+          <select class="select" id="f-domain" aria-label="Domaine"><option value="">Tous les domaines</option></select>
+          <select class="select" id="f-prio" aria-label="Priorité"><option value="">Toutes priorités</option><option value="haute">Priorité haute</option><option value="normale">Priorité normale</option></select>
+          <select class="select" id="f-date" aria-label="Date de réception"><option value="">Toutes dates</option><option value="7">Reçues ces 7 derniers jours</option><option value="30">Reçues ces 30 derniers jours</option></select>
+        </div>
+        <div class="count-line" id="count" role="status"></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Identifiant</th><th>Reçue le</th><th>Collaborateur</th><th>Domaine</th><th>Question et réponse IA existante</th><th>Fiabilité</th><th class="num">Sources</th><th>Priorité</th><th>Statut</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune question</p><p style="margin:0">Aucune question ne correspond à ces filtres.</p></div>
+      </section>
+      <p class="small muted" style="margin-top:12px">Priorité : règle de démonstration — haute si la fiabilité simulée est inférieure à 50 % ou si le sujet relève de la conformité.</p>
+      <footer class="disclaimer"><span>Prototype BNI-AI — questions fictives ; scores de fiabilité simulés.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-expert.js"></script>
+<script>
+(function () {
+  const X = window.BNI_EXPERT, D = window.BNI_DATA, K = window.BNI_COMITE
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const all = X.mine()
+  $('f-domain').innerHTML += [...new Set(all.map((r) => r.subdomain))].map((d) => `<option value="${d}">${D.DOMAINS[d]}</option>`).join('')
+  function render() {
+    const st = $('f-status').value, dom = $('f-domain').value, pr = $('f-prio').value, dt = +$('f-date').value
+    const list = all.filter((r) => (st === '' || (st === 'todo' ? X.QUEUE.includes(r.status) : st === 'done' ? X.DONE.includes(r.status) : r.status === st))
+      && (!dom || r.subdomain === dom) && (!pr || X.priority(r) === pr) && (!dt || X.daysAgo(r.received) <= dt))
+      .sort((a, b) => X.daysAgo(a.received) - X.daysAgo(b.received))
+    $('rows').innerHTML = list.map((r) => {
+      const a = X.ai(r)
+      return `<tr data-ref="${r.ref}" tabindex="0"><td class="strong nowrap">${r.ref}</td><td class="muted nowrap">${r.received}</td><td class="nowrap">${r.who}</td><td class="muted nowrap">${D.DOMAINS[r.subdomain]}</td>
+        <td class="q"><span class="strong">${esc(r.question)}</span><span class="ai">${a.text ? 'IA : ' + esc(a.text) : 'IA : aucune réponse fiable'}</span></td>
+        <td class="nowrap">${r.score} %</td><td class="num">${a.sources.length}</td><td>${K.pill(X.PRIO, X.priority(r))}</td><td>${K.pill(D.EXP_STATUS, r.status)}</td></tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+    $('count').textContent = `${list.length} question${list.length > 1 ? 's' : ''} · ${X.ME.name}, spécialité ${X.ME.domain}`
+  }
+  const open = (tr) => { location.href = `expert-question.html?ref=${tr.dataset.ref}&role=${X.ME.role}` }
+  $('rows').addEventListener('click', (e) => { const tr = e.target.closest('[data-ref]'); if (tr) open(tr) })
+  $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-ref]')) open(e.target) })
+  ;['f-status', 'f-domain', 'f-prio', 'f-date'].forEach((id) => $(id).addEventListener('input', render))
+  render()
+})()
+</script>
+</body>
+</html>

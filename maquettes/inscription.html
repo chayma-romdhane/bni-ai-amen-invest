@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Créer un compte · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/auth.css" />
+</head>
+<body>
+<div class="auth">
+  <aside class="auth__brand" aria-label="Présentation de BNI-AI">
+    <img src="../public/logo-amen-dark.png" alt="Amen Invest" />
+    <div>
+      <h1 class="h1">Rejoindre BNI-AI</h1>
+      <p class="tagline">Deux types de comptes, deux circuits de validation.</p>
+    </div>
+    <ul class="auth__points">
+      <li><svg class="i"><use href="#i-shield"/></svg><span><b>Employé Amen Invest</b> — le matricule est vérifié auprès de la liste des employés autorisés ; le rôle (collaborateur ou comité des risques) est attribué automatiquement.</span></li>
+      <li><svg class="i"><use href="#i-expert"/></svg><span><b>Expert juridique ou fiscal</b> — la demande est examinée par le comité des risques. Le compte reste inactif jusqu’à sa décision.</span></li>
+    </ul>
+    <p class="auth__legal">Prototype de démonstration · liste d’employés fictive · aucun e-mail n’est envoyé</p>
+  </aside>
+
+  <div class="auth__main">
+    <div class="auth__top">
+      <span class="logo-light" style="display:block"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></span>
+      <a class="textlink" href="connexion.html">Connexion</a>
+    </div>
+    <div class="auth__body">
+
+      <!-- ============ Formulaire ============ -->
+      <div class="auth__form" id="view-form">
+        <div>
+          <a class="crumbs" href="connexion.html"><svg class="i" style="transform:rotate(180deg)"><use href="#i-chev"/></svg>Retour à la connexion</a>
+          <h2 class="h1">Créer un compte</h2>
+          <p class="lead">Choisissez le type de compte qui vous correspond.</p>
+        </div>
+
+        <fieldset class="choice" style="margin:0;padding:0">
+          <legend class="sr-only">Type de compte</legend>
+          <label><input type="radio" name="type" value="employee" checked /><span><b>Employé Amen Invest</b><small>Accès immédiat après vérification du matricule</small></span></label>
+          <label><input type="radio" name="type" value="expert" /><span><b>Expert juridique ou fiscal</b><small>Compte soumis à la décision du comité</small></span></label>
+        </fieldset>
+
+        <div class="notice notice--risk" id="form-error" role="alert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></div>
+
+        <!-- Employé -->
+        <form id="f-employee" novalidate style="display:grid;gap:16px">
+          <div class="field">
+            <label for="e-matricule">Matricule</label>
+            <input class="input" id="e-matricule" placeholder="AI-0000" autocomplete="off" aria-describedby="e-matricule-err e-matricule-hint" />
+            <span class="hint" id="e-matricule-hint">Vérifié auprès de la liste fictive des employés autorisés.</span>
+            <span class="error" id="e-matricule-err" hidden></span>
+          </div>
+          <div class="notice notice--ok" id="matricule-ok" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span></span></div>
+          <div class="form-grid">
+            <div class="field"><label for="e-first">Prénom</label><input class="input" id="e-first" autocomplete="given-name" /><span class="error" id="e-first-err" hidden></span></div>
+            <div class="field"><label for="e-last">Nom</label><input class="input" id="e-last" autocomplete="family-name" /><span class="error" id="e-last-err" hidden></span></div>
+          </div>
+          <div class="field"><label for="e-email">Adresse e-mail professionnelle</label><input class="input" id="e-email" type="email" autocomplete="email" placeholder="prenom.nom@ameninvest.com.tn" /><span class="error" id="e-email-err" hidden></span></div>
+          <div class="form-grid">
+            <div class="field"><label for="e-pw">Mot de passe</label><input class="input" id="e-pw" type="password" autocomplete="new-password" /><span class="error" id="e-pw-err" hidden></span></div>
+            <div class="field"><label for="e-confirm">Confirmation</label><input class="input" id="e-confirm" type="password" autocomplete="new-password" /><span class="error" id="e-confirm-err" hidden></span></div>
+          </div>
+          <span class="hint" style="margin-top:-8px">Mot de passe : 8 caractères minimum.</span>
+          <button class="btn btn--primary btn--block" type="submit">Créer le compte</button>
+        </form>
+
+        <!-- Expert -->
+        <form id="f-expert" novalidate style="display:grid;gap:16px" hidden>
+          <div class="form-grid">
+            <div class="field"><label for="x-first">Prénom</label><input class="input" id="x-first" autocomplete="given-name" /><span class="error" id="x-first-err" hidden></span></div>
+            <div class="field"><label for="x-last">Nom</label><input class="input" id="x-last" autocomplete="family-name" /><span class="error" id="x-last-err" hidden></span></div>
+          </div>
+          <div class="field"><label for="x-email">Adresse e-mail</label><input class="input" id="x-email" type="email" autocomplete="email" placeholder="prenom.nom@cabinet.tn" /><span class="error" id="x-email-err" hidden></span></div>
+          <fieldset class="field" style="border:0;margin:0;padding:0">
+            <legend class="label" style="margin-bottom:6px">Spécialité</legend>
+            <div class="radio-row">
+              <label class="check"><input type="radio" name="specialty" value="juridique" checked /> Juridique</label>
+              <label class="check"><input type="radio" name="specialty" value="fiscale" /> Fiscale</label>
+            </div>
+          </fieldset>
+          <div class="form-grid">
+            <div class="field"><label for="x-pw">Mot de passe</label><input class="input" id="x-pw" type="password" autocomplete="new-password" /><span class="error" id="x-pw-err" hidden></span></div>
+            <div class="field"><label for="x-confirm">Confirmation</label><input class="input" id="x-confirm" type="password" autocomplete="new-password" /><span class="error" id="x-confirm-err" hidden></span></div>
+          </div>
+          <span class="hint" style="margin-top:-8px">Mot de passe : 8 caractères minimum.</span>
+          <button class="btn btn--primary btn--block" type="submit">Soumettre la demande</button>
+        </form>
+
+        <section class="demo-box" aria-labelledby="demo-reg">
+          <div class="demo-box__head"><span class="eyebrow" id="demo-reg">Données de démonstration</span><span>Prototype uniquement</span></div>
+          <p style="margin-top:8px" id="demo-employee">Matricules autorisés : <code>AI-1001</code> <code>AI-1002</code> (collaborateurs), <code>AI-2001</code> <code>AI-2002</code> (comité des risques). Utilisez une adresse e-mail qui n’a pas encore de compte, par exemple <code>test.collaborateur@ameninvest.com.tn</code>.</p>
+          <p style="margin-top:8px" id="demo-expert" hidden>Toute adresse e-mail sans compte est acceptée. Pour tester une adresse déjà utilisée : <code>karim.juridique@experts.tn</code>.</p>
+        </section>
+      </div>
+
+      <!-- ============ Employé : compte créé ============ -->
+      <div class="auth__form result" id="view-employee-ok" hidden>
+        <span class="result__icon"><svg class="i"><use href="#i-check"/></svg></span>
+        <div>
+          <h2 class="h1">Compte créé</h2>
+          <p class="lead">Votre matricule a été reconnu. Votre rôle a été attribué automatiquement à partir de la liste des employés autorisés.</p>
+        </div>
+        <dl class="facts" id="employee-facts"></dl>
+        <button class="btn btn--primary btn--block" id="go-space">Accéder à mon espace</button>
+        <p class="small muted" style="margin:0">Démonstration : le compte n’est conservé que dans ce navigateur.</p>
+      </div>
+
+      <!-- ============ Expert : demande transmise ============ -->
+      <div class="auth__form result" id="view-expert-ok" hidden>
+        <span class="result__icon warn"><svg class="i"><use href="#i-clock"/></svg></span>
+        <div>
+          <h2 class="h1">Demande transmise</h2>
+          <p class="lead" style="color:var(--ink)">Votre demande de création de compte a été transmise au comité des risques. Vous serez informé de la décision par e-mail.</p>
+        </div>
+        <dl class="facts" id="expert-facts"></dl>
+        <div class="notice notice--demo"><svg class="i"><use href="#i-alert"/></svg><span>Prototype : aucun e-mail n’est réellement envoyé. La demande apparaîtra dans l’espace du comité, page « Demandes de comptes experts » (lot 3). Le compte ne peut pas se connecter tant qu’il est en attente.</span></div>
+        <a class="btn btn--ghost btn--block" href="connexion.html">Retour à la connexion</a>
+      </div>
+
+    </div>
+    <div class="auth__foot"><span>Prototype BNI-AI — la sécurité réelle est hors périmètre.</span><a class="link-blue" href="index.html">Sommaire des maquettes</a></div>
+  </div>
+</div>
+
+<script src="assets/bni.js"></script>
+<script>
+  (function () {
+    const { DEMO_USERS, HOME, session, ico, ready, toast } = window.BNI
+    const $ = (id) => document.getElementById(id)
+    // Liste fictive des employés autorisés (src/data/seed.ts → AUTHORIZED_EMPLOYEES)
+    const AUTHORIZED = [
+      { matricule: 'AI-1001', role: 'collaborateur' },
+      { matricule: 'AI-1002', role: 'collaborateur' },
+      { matricule: 'AI-2001', role: 'comite' },
+      { matricule: 'AI-2002', role: 'comite' },
+    ]
+    const ROLE = { collaborateur: 'Collaborateur', comite: 'Comité des risques' }
+    // Adresses ayant déjà un compte dans les données de démonstration
+    const TAKEN = DEMO_USERS.map((u) => u.email).concat(['sarra.trabelsi@ameninvest.com.tn', 'leila.mansouri@ameninvest.com.tn'])
+    const today = new Date(2026, 9, 26).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+    function err(id, msg) {
+      const input = $(id), e = $(id + '-err')
+      input.setAttribute('aria-invalid', msg ? 'true' : 'false')
+      e.hidden = !msg
+      e.innerHTML = msg ? `${ico('alert')}${msg}` : ''
+      return !msg
+    }
+    const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+    const formError = (msg) => { $('form-error').hidden = !msg; if (msg) $('form-error').querySelector('span').textContent = msg }
+    function show(view) {
+      ;['view-form', 'view-employee-ok', 'view-expert-ok'].forEach((v) => ($(v).hidden = v !== view))
+      window.scrollTo(0, 0)
+      $(view).querySelector('h2')?.setAttribute('tabindex', '-1')
+      $(view).querySelector('h2')?.focus()
+    }
+    function setType(type) {
+      $('f-employee').hidden = type !== 'employee'
+      $('f-expert').hidden = type !== 'expert'
+      $('demo-employee').hidden = type !== 'employee'
+      $('demo-expert').hidden = type !== 'expert'
+      document.querySelector(`input[name="type"][value="${type}"]`).checked = true
+      formError('')
+    }
+    document.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', () => setType(r.value)))
+
+    // Vérification simulée du matricule
+    function checkMatricule() {
+      const v = $('e-matricule').value.trim()
+      $('matricule-ok').hidden = true
+      if (v.length < 3) return err('e-matricule', 'Matricule requis') && null
+      const match = AUTHORIZED.find((a) => a.matricule.toLowerCase() === v.toLowerCase())
+      if (!match) return err('e-matricule', 'Matricule non reconnu dans la liste des employés autorisés (démo).') && null
+      err('e-matricule', '')
+      $('matricule-ok').hidden = false
+      $('matricule-ok').querySelector('span').innerHTML = `Matricule reconnu. Rôle attribué automatiquement : <b>${ROLE[match.role]}</b>.`
+      return match
+    }
+    $('e-matricule').addEventListener('blur', () => { if ($('e-matricule').value.trim()) checkMatricule() })
+
+    function common(p) {
+      let ok = true
+      ok = err(p + '-first', $(p + '-first').value.trim().length >= 2 ? '' : 'Prénom requis') && ok
+      ok = err(p + '-last', $(p + '-last').value.trim().length >= 2 ? '' : 'Nom requis') && ok
+      const mail = $(p + '-email').value.trim()
+      ok = err(p + '-email', isEmail(mail) ? '' : mail ? 'E-mail invalide' : 'Adresse e-mail requise') && ok
+      ok = err(p + '-pw', $(p + '-pw').value.length >= 8 ? '' : '8 caractères minimum') && ok
+      ok = err(p + '-confirm', $(p + '-confirm').value === $(p + '-pw').value && $(p + '-confirm').value ? '' : 'Les mots de passe ne correspondent pas') && ok
+      return ok
+    }
+    const firstInvalid = (form) => form.querySelector('[aria-invalid="true"]')?.focus()
+
+    $('f-employee').addEventListener('submit', (e) => {
+      e.preventDefault(); formError('')
+      const match = checkMatricule()
+      const ok = common('e')
+      if (!match || !ok) return firstInvalid(e.target)
+      const mail = $('e-email').value.trim()
+      if (TAKEN.includes(mail.toLowerCase())) return formError('Un compte existe déjà avec cet e-mail.')
+      $('employee-facts').innerHTML = `
+        <dt>Nom</dt><dd>${$('e-first').value.trim()} ${$('e-last').value.trim()}</dd>
+        <dt>Matricule</dt><dd>${$('e-matricule').value.trim().toUpperCase()}</dd>
+        <dt>E-mail</dt><dd>${mail}</dd>
+        <dt>Rôle attribué</dt><dd>${ROLE[match.role]}</dd>
+        <dt>Statut</dt><dd><span class="pill pill--ok">Actif</span></dd>`
+      $('go-space').onclick = () => {
+        session.set(match.role, false)
+        const home = HOME[match.role]
+        if (ready(home.href)) location.href = home.href
+        else toast(`Espace ${ROLE[match.role].toLowerCase()} : maquette prévue au lot ${home.lot}.`)
+      }
+      show('view-employee-ok')
+    })
+
+    $('f-expert').addEventListener('submit', (e) => {
+      e.preventDefault(); formError('')
+      if (!common('x')) return firstInvalid(e.target)
+      const mail = $('x-email').value.trim()
+      if (TAKEN.includes(mail.toLowerCase())) return formError('Un compte existe déjà avec cet e-mail.')
+      fillExpert($('x-first').value.trim() + ' ' + $('x-last').value.trim(), mail, document.querySelector('input[name="specialty"]:checked').value)
+      show('view-expert-ok')
+    })
+    function fillExpert(name, mail, spec) {
+      $('expert-facts').innerHTML = `
+        <dt>Nom</dt><dd>${name}</dd>
+        <dt>E-mail</dt><dd>${mail}</dd>
+        <dt>Spécialité</dt><dd>${spec === 'fiscale' ? 'Fiscale' : 'Juridique'}</dd>
+        <dt>Date de la demande</dt><dd>${today}</dd>
+        <dt>Statut</dt><dd><span class="pill pill--warn">En attente de décision du comité</span></dd>`
+    }
+    ;['e-first', 'e-last', 'e-email', 'e-pw', 'e-confirm', 'x-first', 'x-last', 'x-email', 'x-pw', 'x-confirm', 'e-matricule'].forEach((id) =>
+      $(id).addEventListener('input', () => { err(id, ''); if (id === 'e-matricule') $('matricule-ok').hidden = true }))
+
+    // Accès direct aux états pour la revue : #expert, #confirmation
+    if (location.hash === '#expert') setType('expert')
+    if (location.hash === '#confirmation') { fillExpert('Hedi Chaabane', 'nouveau.expert@cabinet.tn', 'juridique'); show('view-expert-ok') }
+  })()
+</script>
+</body>
+</html>

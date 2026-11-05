@@ -1,7 +1,7 @@
 import type { AiAnswer, RegulatoryNovelty, SourceRef } from '@/types'
 import { finalizeAiAnswer } from '@/utils/reliability'
 
-const CORPUS_UPDATED = '2026-10-15'
+export const CORPUS_UPDATED = '2026-10-15'
 
 function demoSource(partial: Omit<SourceRef, 'isDemo'>): SourceRef {
   return { ...partial, isDemo: true }

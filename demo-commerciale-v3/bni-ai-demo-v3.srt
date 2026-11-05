@@ -1,0 +1,207 @@
+1
+00:00:01,200 --> 00:00:03,678
+Et si toute votre connaissance réglementaire
+
+2
+00:00:03,698 --> 00:00:06,333
+devenait accessible en quelques instants ?
+
+3
+00:00:07,500 --> 00:00:12,265
+Circulaires, instructions, procédures internes, notes fiscales…
+
+4
+00:00:12,285 --> 00:00:15,759
+L’information existe, mais elle est dispersée,
+
+5
+00:00:15,779 --> 00:00:18,688
+et chaque recherche prend du temps.
+
+6
+00:00:20,438 --> 00:00:24,972
+BNI-AI, la Bibliothèque Normative Intelligente d’Amen Invest,
+
+7
+00:00:24,992 --> 00:00:29,646
+réunit ces connaissances dans un espace unique et organisé.
+
+8
+00:00:31,396 --> 00:00:34,257
+Au cœur de BNI-AI, une équipe d’agents IA.
+
+9
+00:00:34,277 --> 00:00:36,589
+Dans l’assistant, un agent fiscal,
+
+10
+00:00:36,609 --> 00:00:41,596
+un agent juridique et un agent réglementaire cherchent dans leur domaine.
+
+11
+00:00:41,616 --> 00:00:45,712
+Un agent juge vérifie que la réponse est valide et sourcée ;
+
+12
+00:00:45,732 --> 00:00:47,975
+sinon, un expert prend le relais.
+
+13
+00:00:47,995 --> 00:00:52,022
+À côté, un agent de génération prépare rapports et lettres,
+
+14
+00:00:52,042 --> 00:00:56,000
+un agent de recommandations propose les avantages fiscaux,
+
+15
+00:00:56,020 --> 00:01:00,317
+et un agent de veille analyse l’impact des nouveaux textes.
+
+16
+00:01:02,467 --> 00:01:04,047
+Depuis son tableau de bord,
+
+17
+00:01:04,067 --> 00:01:07,247
+chaque collaborateur retrouve les actualités validées,
+
+18
+00:01:07,267 --> 00:01:10,954
+le suivi de ses demandes et un accès direct à l’assistant.
+
+19
+00:01:12,204 --> 00:01:16,497
+Il pose sa question en langage naturel, en français ou en arabe.
+
+20
+00:01:19,204 --> 00:01:21,543
+L’assistant répond de façon synthétique,
+
+21
+00:01:21,563 --> 00:01:25,082
+cite les références documentaires sur lesquelles il s’appuie
+
+22
+00:01:25,102 --> 00:01:27,358
+et indique un niveau de fiabilité.
+
+23
+00:01:29,008 --> 00:01:32,617
+Quand les sources ne suffisent pas, il le dit clairement.
+
+24
+00:01:32,637 --> 00:01:35,801
+La question peut alors être transmise à un expert,
+
+25
+00:01:35,821 --> 00:01:39,382
+et le collaborateur suit sa demande étape par étape.
+
+26
+00:01:40,832 --> 00:01:43,930
+L’expert juridique ou fiscal dispose du contexte,
+
+27
+00:01:43,950 --> 00:01:47,492
+de la recherche documentaire et d’un espace de rédaction
+
+28
+00:01:47,512 --> 00:01:50,116
+pour apporter une réponse argumentée.
+
+29
+00:01:51,366 --> 00:01:55,180
+L’agent de veille et d’impact repère les nouveaux textes,
+
+30
+00:01:55,200 --> 00:01:58,610
+les résume et analyse leur impact pour Amen Invest.
+
+31
+00:01:58,630 --> 00:02:03,923
+Le comité des risques examine chaque analyse, puis la valide avant intégration.
+
+32
+00:02:03,943 --> 00:02:09,439
+Les collaborateurs retrouvent ensuite cet impact dans les actualités validées.
+
+33
+00:02:11,189 --> 00:02:13,921
+Pour le conseil patrimonial et fiscal,
+
+34
+00:02:13,941 --> 00:02:18,048
+BNI-AI guide le collaborateur étape par étape : situation
+
+35
+00:02:18,068 --> 00:02:21,958
+du client, revenus, patrimoine, contrôle de cohérence,
+
+36
+00:02:21,978 --> 00:02:25,342
+base imposable, puis simulation de l’impôt.
+
+37
+00:02:26,892 --> 00:02:30,020
+Les simulateurs — déclaration annuelle préremplie,
+
+38
+00:02:30,040 --> 00:02:33,358
+impôt sur la fortune et compte d’épargne en actions —
+
+39
+00:02:33,378 --> 00:02:36,399
+s’intègrent au rapport du client en un clic.
+
+40
+00:02:39,749 --> 00:02:44,219
+Le rapport personnalisé réunit les recommandations d’avantages fiscaux
+
+41
+00:02:44,239 --> 00:02:48,068
+et d’optimisation, chacune avec ses sources et ses réserves.
+
+42
+00:02:48,088 --> 00:02:52,892
+Il est validé par un expert fiscal avant toute communication au client.
+
+43
+00:02:54,942 --> 00:03:00,514
+Ainsi, chaque information passe par la plateforme : veille et analyses d’impact,
+
+44
+00:03:00,534 --> 00:03:04,218
+réponses d’experts, simulations, rapports et lettres.
+
+45
+00:03:04,238 --> 00:03:06,664
+Rien n’est diffusé sans validation,
+
+46
+00:03:06,684 --> 00:03:09,880
+et ce qui est validé alimente la base commune.
+
+47
+00:03:09,900 --> 00:03:13,784
+La connaissance est centralisée, à jour et traçable.
+
+48
+00:03:16,034 --> 00:03:19,979
+Des agents IA spécialisés, sous le contrôle d’un juge.
+
+49
+00:03:19,999 --> 00:03:24,752
+Des réponses qui citent leurs sources. Des experts qui tranchent.
+
+50
+00:03:24,772 --> 00:03:27,738
+Et un contrôle humain à chaque étape.
+
+51
+00:03:30,088 --> 00:03:35,304
+BNI-AI. La connaissance réglementaire, plus accessible.
+
+52
+00:03:35,324 --> 00:03:38,239
+La décision, mieux éclairée.

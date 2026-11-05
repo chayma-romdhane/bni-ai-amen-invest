@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aperçu de la lettre · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1000px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .bar .spacer { flex: 1; }
+  .sheet { position: relative; background: #fff; max-width: 794px; margin: 0 auto; padding: 64px 72px 56px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 24px 48px -24px rgba(1,41,88,.25); border: 1px solid var(--line); border-radius: 4px; color: var(--ink); overflow: hidden; }
+  .sheet__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 22px; border-bottom: 2px solid var(--navy); }
+  .sheet__logo { width: 170px; aspect-ratio: 1844 / 485; overflow: hidden; }
+  .sheet__logo img { display: block; width: 105.26%; max-width: none; margin: -5.26% 0 0 -2.6%; }
+  .sheet__ref { text-align: right; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; }
+  .sheet h1 { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.2; color: var(--navy); margin: 30px 0 4px; }
+  .sheet .period { font-size: 13px; color: var(--ink-2); letter-spacing: .02em; }
+  .sheet .rule { width: 56px; height: 3px; background: var(--green-logo); margin: 18px 0 8px; border-radius: 2px; }
+  .sheet section { margin-top: 24px; break-inside: avoid; }
+  .sheet h2 { font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--navy); margin: 0 0 6px; }
+  .sheet p { margin: 0; font-size: 14px; line-height: 1.7; white-space: pre-line; }
+  .sheet section.editorial p { font-family: var(--serif); font-size: 16px; line-height: 1.65; }
+  .sheet section.small p { font-size: 12px; color: var(--ink-2); }
+  .sheet__foot { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; font-size: 11px; color: var(--ink-3); }
+  .watermark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .watermark span { transform: rotate(-30deg); font-family: var(--sans); font-weight: 600; font-size: 54px; letter-spacing: .12em; color: rgba(180, 35, 24, .08); white-space: nowrap; }
+  .sheet[dir="rtl"] { font-family: var(--arabic); }
+  .sheet[dir="rtl"] .sheet__ref { text-align: left; }
+  @media (max-width: 860px) { .sheet { padding: 32px 22px; } .sheet h1 { font-size: 24px; } .sheet__head { flex-direction: column; } .sheet__ref { text-align: left; } }
+  @media print {
+    @page { size: A4; margin: 16mm; }
+    .content { padding: 0; max-width: none; }
+    .sheet { box-shadow: none; border: 0; padding: 0; max-width: none; }
+    .watermark span { color: rgba(180, 35, 24, .12); }
+  }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite" data-role-default="collaborateur" data-page="lettres" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <div class="bar no-print" id="bar"></div>
+      <div class="no-print" id="state"></div>
+      <article class="sheet" id="sheet" aria-label="Lettre patrimoniale"></article>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-validate" hidden role="dialog" aria-modal="true" aria-labelledby="mv-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="mv-t">Valider la lettre ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">La décision et la date seront enregistrées à votre nom et inscrites au journal d’audit. La lettre validée pourra être imprimée ; le prototype ne l’envoie à aucun client.</p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--primary" id="do-validate"><svg class="i"><use href="#i-check"/></svg>Valider la lettre</button></div>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-lettres.js"></script>
+<script>
+(function () {
+  const L = window.BNI_LETTRES, D = window.BNI_DATA, K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const role = document.body.dataset.role, isComite = role === 'comite'
+  const id = new URLSearchParams(location.search).get('id') || 'let-1'
+  const label = Object.fromEntries(L.SECTIONS)
+  function render() {
+    const l = L.get(id)
+    if (!l) { $('sheet').outerHTML = `<div class="empty panel"><p class="h3">Lettre introuvable</p><a class="btn btn--ghost" href="lettres.html">Retour aux lettres</a></div>`; return }
+    document.title = `${l.title} · BNI-AI (maquette)`
+    const client = L.CLIENTS.find((c) => c.id === l.client)
+    const editable = !isComite && l.status === 'brouillon'
+    // Validation : le comité pour les lettres soumises ; le collaborateur pour ses propres lettres
+    const canValidate = isComite ? l.status === 'en_attente_validation' : ['brouillon', 'en_attente_validation'].includes(l.status) && l.author === 'Amine Ben Salah'
+    $('bar').innerHTML = `<a class="btn btn--quiet" href="lettres.html">${ico('chev')}Retour aux lettres</a>${K.pill(L.STATUS, l.status)}<span class="spacer"></span>
+      ${editable ? `<a class="btn btn--ghost" href="lettre-assistant.html?id=${l.id}">${ico('edit')}Modifier</a>` : ''}
+      <button class="btn btn--ghost" id="print">${ico('print')}Imprimer / PDF</button>
+      ${canValidate ? `<button class="btn btn--primary" data-open="m-validate">${ico('check')}Valider la lettre</button>` : ''}`
+    $('bar').querySelector('.btn .i').style.transform = 'rotate(180deg)'
+    $('state').innerHTML = l.status === 'validee' ? `<div class="notice notice--ok" style="margin-bottom:18px">${ico('check')}<span>Validée par <b>${l.validatedBy}</b> le ${l.validatedAt}. Prête à imprimer — aucun envoi client n’est simulé.</span></div>`
+      : l.status === 'en_attente_validation' ? `<div class="notice notice--warn" style="margin-bottom:18px">${ico('clock')}<span>Soumise au comité des risques${l.submittedAt ? ' le ' + l.submittedAt : ''}. ${isComite ? 'Relisez la lettre puis validez-la.' : canValidate ? 'Elle n’est plus modifiable ; vous pouvez aussi la valider vous-même.' : 'Elle reste non validée jusqu’à la décision du comité.'}</span></div>`
+      : l.status === 'archivee' ? `<div class="notice notice--demo" style="margin-bottom:18px">${ico('archive')}<span>Lettre archivée le ${l.archivedAt}.</span></div>`
+      : `<div class="notice notice--demo" style="margin-bottom:18px">${ico('edit')}<span>Brouillon : la lettre n’a pas encore été validée ni soumise au comité.</span></div>`
+    const ar = l.lang === 'ar'
+    $('sheet').setAttribute('dir', ar ? 'rtl' : 'ltr')
+    $('sheet').innerHTML = `${l.status !== 'validee' && l.status !== 'archivee' ? '<div class="watermark" aria-hidden="true"><span>BROUILLON — NON VALIDÉ</span></div>' : ''}
+      <header class="sheet__head"><div class="sheet__logo"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></div>
+        <div class="sheet__ref">Lettre patrimoniale<br>${l.period === 'mensuelle' ? 'Édition mensuelle' : 'Édition trimestrielle'}<br>${client ? `Personnalisée · ${client.id}` : esc(l.audience)}</div></header>
+      <h1>${esc(l.title)}</h1><p class="period">Période du ${D.fmt(l.start, { day: 'numeric', month: 'long', year: 'numeric' })} au ${D.fmt(l.end, { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="rule"></div>
+      ${l.order.map((k) => `<section class="${k === 'editorial' ? 'editorial' : k === 'disclaimer' || k === 'sources' ? 'small' : ''}"><h2>${label[k]}</h2><p>${esc(l.content[k] || '—')}</p></section>`).join('')}
+      <footer class="sheet__foot"><span>Amen Invest · Intermédiaire en Bourse — document de démonstration BNI-AI</span><span>${l.validatedAt ? 'Validée le ' + l.validatedAt.split(' · ')[0] : 'Non validée'}</span></footer>`
+    $('print').addEventListener('click', () => window.print())
+  }
+  $('do-validate').addEventListener('click', () => { L.actions.validate(id, isComite ? 'Nabil Gharbi' : 'Amine Ben Salah', isComite); closeModal($('m-validate')); toast('Lettre validée — décision enregistrée'); render() })
+  render()
+})()
+</script>
+</body>
+</html>

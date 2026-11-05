@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dossier client · Conseil patrimonial et fiscal · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1120px; }
+  .progress { height: 6px; background: var(--line-soft); border-radius: 3px; overflow: hidden; margin: 0 0 10px; }
+  .progress span { display: block; height: 100%; background: var(--navy); border-radius: 3px; transition: width 200ms ease; }
+  .step-panel .panel__body { display: grid; gap: 18px; }
+  .step-panel h2:focus { outline: none; }
+  .dyn { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .dyn th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .dyn td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  .dyn .input { height: 36px; font-size: 13.5px; }
+  .dyn .num { text-align: right; white-space: nowrap; }
+  .dyn tfoot td { font-weight: 600; color: var(--navy); border-bottom: 0; }
+  .block-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .block-title b { font-family: var(--serif); font-weight: 500; font-size: 16px; color: var(--navy); }
+  .chk { list-style: none; margin: 0; padding: 0; }
+  .chk li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; align-items: flex-start; }
+  .chk li:first-child { border-top: 0; }
+  .chk .i { width: 16px; height: 16px; margin-top: 2px; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .calc td, .calc th { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); }
+  .calc th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); }
+  .calc .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calc tr.total td { font-weight: 600; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: 0; font-size: 15px; }
+  .big { font-family: var(--serif); font-size: 30px; color: var(--navy); }
+  .wiz-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 14px 22px; }
+  .wiz-foot .spacer { flex: 1; }
+  @media (max-width: 860px) { .wiz-foot { padding: 12px 16px; } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur" data-role-default="collaborateur" data-page="dossiers" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <nav class="crumbs" aria-label="Fil d’Ariane"><a href="conseil-dossiers.html">Rapports personnalisés</a><svg class="i"><use href="#i-chev"/></svg><span id="crumb">Nouveau dossier</span></nav>
+      <section class="page-head" style="margin-bottom:16px"><div><h1 class="h1" id="title">Nouveau dossier client</h1><p class="lead">Parcours guidé : de la situation du client au rapport de recommandations.</p></div><span id="status"></span></section>
+      <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+      <ol class="stepper" id="stepper" style="margin-bottom:20px"><li>Identification</li><li>Revenus</li><li>Patrimoine</li><li>Contrôle</li><li>Base imposable</li><li>Simulation</li><li>Rapport</li></ol>
+      <p class="sr-only" id="step-live" aria-live="polite"></p>
+      <div id="steps"></div>
+      <div class="panel" style="margin-top:20px"><div class="wiz-foot">
+        <button class="btn btn--quiet" id="prev" type="button">Précédent</button><span class="spacer"></span><span class="small muted" id="saved"></span>
+        <button class="btn btn--ghost" id="save" type="button">Enregistrer le brouillon</button>
+        <button class="btn btn--primary" id="next" type="button">Continuer</button>
+        <button class="btn btn--primary" id="gen" type="button" hidden><svg class="i"><use href="#i-report"/></svg>Générer le rapport</button>
+      </div></div>
+      <footer class="disclaimer"><span>Prototype BNI-AI — dossier fictif ; calculs indicatifs fondés sur des paramètres de démonstration.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE, { ico, toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const T = C.fmtTND, WHO = 'Amine Ben Salah'
+  const id = new URLSearchParams(location.search).get('id')
+  const blank = () => ({ first: '', last: '', residence: 'Tunisie', resident: true, country: '', situation: '', year: 2025, decl: 'annuelle_revenus', salaries: [], mobile: [], gains: [], assets: [], cea: { contrib: 0, opened: '', income: 0 }, docs: {} })
+  let f = id ? JSON.parse(JSON.stringify(C.get(id) || blank())) : blank()
+  let step = 1, dirty = false
+  const markDirty = () => { dirty = true; $('saved').textContent = 'Modifications non enregistrées' }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = '' } })
+  const show = (k) => C.DECL[f.decl].show.includes(k)
+  const p = C.params()
+  const pStatus = (s) => K.pill(C.P_STATUS, s)
+
+  function table(key, cols, title, hint) {
+    const rows = f[key]
+    const total = key === 'gains' ? rows.reduce((t, g) => t + C.gainOf(g), 0) : rows.reduce((t, r) => t + (+r[cols[1][0]] || 0), 0)
+    return `<div><div class="block-title"><b>${title}</b><button type="button" class="btn btn--ghost btn--sm" data-add="${key}">${ico('plus')}Ajouter une ligne</button></div>
+      ${hint ? `<p class="small muted" style="margin:0 0 8px">${hint}</p>` : ''}
+      <div class="table-wrap"><table class="dyn"><thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}${key === 'gains' ? '<th class="num">Plus-value</th>' : ''}<th><span class="sr-only">Supprimer</span></th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr>${cols.map(([k, l, type]) => `<td><input class="input" ${type === 'n' ? 'type="number" step="1" min="0" style="text-align:right"' : ''} data-t="${key}" data-i="${i}" data-k="${k}" value="${esc(r[k] ?? '')}" aria-label="${l}, ligne ${i + 1}" /></td>`).join('')}
+        ${key === 'gains' ? `<td class="num">${T(C.gainOf(r))}</td>` : ''}${key === 'assets' ? '' : ''}
+        <td><button type="button" class="iconbtn" data-del="${key}:${i}" aria-label="Supprimer la ligne ${i + 1}">${ico('close')}</button></td></tr>`).join('') || `<tr><td colspan="${cols.length + 2}" class="muted small">Aucune ligne.</td></tr>`}
+      </tbody><tfoot><tr><td colspan="${cols.length - 1}">Total</td><td class="num" colspan="${key === 'gains' ? 2 : 1}">${T(total)}</td><td></td></tr></tfoot></table></div></div>`
+  }
+
+  const STEPS = {
+    1: () => `<div class="form-grid">
+        ${!id ? `<div class="field span-2"><label for="from">Partir d’un dossier fictif existant (facultatif)</label><select class="select" id="from"><option value="">Nouveau dossier de démonstration</option>${C.all().map((x) => `<option value="${x.id}">${x.first} ${x.last} (${x.ref})</option>`).join('')}</select><span class="hint">Les dossiers du prototype ne correspondent pas à de vrais clients.</span></div>` : ''}
+        <div class="field"><label for="first">Prénom</label><input class="input" id="first" data-f="first" value="${esc(f.first)}" /><span class="error" id="first-err" hidden></span></div>
+        <div class="field"><label for="last">Nom</label><input class="input" id="last" data-f="last" value="${esc(f.last)}" /><span class="error" id="last-err" hidden></span></div>
+        <div class="field"><label>Identifiant interne fictif</label><input class="input" value="${esc(f.ref || 'Attribué à l’enregistrement')}" readonly /></div>
+        <div class="field"><label for="year">Année fiscale</label><select class="select" id="year" data-f="year">${[2025, 2024].map((y) => `<option ${+f.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+        <div class="field"><label for="decl">Type de déclaration</label><select class="select" id="decl" data-f="decl">${Object.entries(C.DECL).map(([k, v]) => `<option value="${k}" ${f.decl === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><span class="hint">Les champs demandés dépendent de ce choix.</span></div>
+        <div class="field"><label for="resident">Statut</label><select class="select" id="resident" data-f="resident"><option value="1" ${f.resident ? 'selected' : ''}>Résident</option><option value="0" ${!f.resident ? 'selected' : ''}>Non-résident</option></select></div>
+        <div class="field"><label for="residence">Résidence fiscale</label><input class="input" id="residence" data-f="residence" value="${esc(f.residence)}" /></div>
+        ${show('country') ? `<div class="field"><label for="country">Pays de résidence</label><input class="input" id="country" data-f="country" value="${esc(f.country)}" /><span class="error" id="country-err" hidden></span></div>` : ''}
+        ${show('situation') ? `<div class="field span-2"><label for="situation">Situation personnelle</label><input class="input" id="situation" data-f="situation" value="${esc(f.situation)}" placeholder="Ex. : marié, 2 enfants" /></div>` : ''}
+      </div>`,
+    2: () => [show('salaries') ? table('salaries', [['label', 'Nature du revenu'], ['amount', 'Montant (TND)', 'n']], 'Revenus d’activité') : '',
+      show('mobile') ? table('mobile', [['label', 'Nature du revenu'], ['amount', 'Montant (TND)', 'n']], 'Revenus mobiliers', 'Dividendes, revenus de SICAV, de FCP…') : '',
+      show('gains') ? table('gains', [['label', 'Titres cédés'], ['sale', 'Prix de cession (TND)', 'n'], ['cost', 'Prix d’acquisition (TND)', 'n']], 'Plus-values de cession') : '',
+      `<p class="small muted" style="margin:0">Type de déclaration : ${C.DECL[f.decl].label}. Seules les rubriques utiles à ce type sont demandées.</p>`].join(''),
+    3: () => `${table('assets', [['label', 'Élément de patrimoine ou placement'], ['value', 'Valeur (TND)', 'n']], 'Patrimoine et placements', 'Pour exclure un élément du calcul de l’impôt sur la fortune, utilisez le module dédié : chaque exclusion doit être justifiée.')}
+      <div><div class="block-title"><b>Compte épargne en actions (CEA)</b></div><div class="form-grid">
+        <div class="field"><label for="cea-c">Versements de l’année (TND)</label><input class="input" type="number" min="0" id="cea-c" data-cea="contrib" value="${esc(f.cea.contrib)}" /></div>
+        <div class="field"><label for="cea-o">Date d’ouverture du compte</label><input class="input" type="date" id="cea-o" data-cea="opened" value="${esc(f.cea.opened)}" /></div></div></div>`,
+    4: () => { const k = C.checks(f); const li = (arr, icon, cls) => arr.length ? arr.map((x) => `<li class="${cls}">${ico(icon)}<span>${esc(x)}</span></li>`).join('') : `<li class="muted">${ico('check')}<span>Rien à signaler.</span></li>`
+      return `<div class="form-grid">
+        <div><span class="eyebrow">Champs manquants</span><ul class="chk">${li(k.missing, 'alert', 's-risk')}</ul></div>
+        <div><span class="eyebrow">Valeurs incohérentes</span><ul class="chk">${li(k.inconsistent, 'alert', 's-warn')}</ul></div>
+        <div><span class="eyebrow">Informations à confirmer</span><ul class="chk">${li(k.confirm, 'clock', '')}</ul></div>
+        <div><span class="eyebrow">Justificatifs attendus</span><ul class="chk">${k.expected.map((d) => `<li><label class="check"><input type="checkbox" data-doc="${d.key}" ${d.received ? 'checked' : ''} /> ${d.label} — ${d.received ? 'reçu' : '<span class="s-warn">manquant</span>'}</label></li>`).join('') || '<li class="muted">Aucun justificatif attendu.</li>'}</ul></div>
+      </div>` },
+    5: () => { const s = C.simulate(f); return `<table class="calc"><thead><tr><th>Élément pris en compte</th><th>Catégorie</th><th class="num">Montant</th></tr></thead><tbody>
+        ${s.lines.map((l) => `<tr><td>${esc(l.label)}</td><td class="muted">${l.kind}</td><td class="num">${T(l.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Aucun revenu saisi.</td></tr>'}
+        <tr><td>Total des revenus retenus</td><td></td><td class="num strong">${T(s.total)}</td></tr>
+        ${s.deductionLines.map((d) => `<tr><td>${esc(d.label)}</td><td class="muted">Déduction</td><td class="num">− ${T(d.amount)}</td></tr>`).join('')}
+        <tr class="total"><td>Base imposable estimée</td><td></td><td class="num">${T(s.base)}</td></tr></tbody></table>
+        <div class="notice notice--info"><svg class="i"><use href="#i-alert"/></svg><span>Frais professionnels et déductions familiales calculés selon les règles du simulateur public d’Amen Invest, à partir de la situation personnelle saisie à l’étape 1. À valider par un expert fiscal.</span></div>` },
+    6: () => { const s = C.simulate(f); return `<div class="kpis" style="--cols:4;margin:0"><div class="kpi"><div class="kpi__label">Revenus pris en compte</div><div class="kpi__value">${T(s.total)}</div></div><div class="kpi"><div class="kpi__label">Déductions retenues</div><div class="kpi__value">${T(s.deductions)}</div></div><div class="kpi"><div class="kpi__label">Base imposable estimée</div><div class="kpi__value">${T(s.base)}</div></div><div class="kpi"><div class="kpi__label">Impôt estimé</div><div class="kpi__value">${T(s.tax)}</div><div class="kpi__hint">simulation de démonstration</div></div></div>
+        <div><div class="block-title"><b>Barème appliqué et calcul détaillé</b></div><div class="table-wrap"><table class="calc"><thead><tr><th>Tranche</th><th class="num">Taux</th><th>Statut du paramètre</th><th class="num">Montant dans la tranche</th><th class="num">Impôt</th></tr></thead><tbody>
+        ${s.detail.map((d) => `<tr><td>${T(d.from)} – ${d.to === Infinity ? 'au-delà' : T(d.to)}</td><td class="num">${d.rate} %</td><td>${pStatus(d.status)}</td><td class="num">${T(d.slice)}</td><td class="num">${T(d.amount)}</td></tr>`).join('')}
+        <tr class="total"><td colspan="4">Impôt estimé</td><td class="num">${T(s.tax)}</td></tr></tbody></table></div></div>
+        ${!s.validated ? `<div class="notice notice--warn"><svg class="i"><use href="#i-alert"/></svg><span><b>Barème non validé par un expert fiscal.</b> Le résultat est purement indicatif et ne doit pas être communiqué au client.</span></div>` : ''}
+        <div><span class="eyebrow">Hypothèses et réserves</span><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px">${s.hypotheses.map((h) => `<li>${h}</li>`).join('')}</ul></div>
+        <div><button class="btn btn--navy" type="button" id="do-sim">${ico('calc')}Enregistrer la simulation</button> <span class="small muted" id="sim-state">${f.simulatedAt ? 'Dernière simulation enregistrée le ' + f.simulatedAt : ''}</span></div>` },
+    7: () => { const adv = C.advantages(f), opt = C.optimisations(f), s = C.simulate(f); return `<p style="margin:0;color:var(--ink-2)">Le rapport contiendra : page de garde, résumé exécutif, situation du client, accompagnement à la déclaration de revenus et à l’impôt sur la fortune, résultats du simulateur CEA, recommandations d’avantages fiscaux, recommandations d’optimisation fiscale, sources, hypothèses et réserves, validation de l’expert et, en annexe, les déclarations préremplies.</p>
+        <dl class="kv"><dt>Client</dt><dd>${esc(f.first)} ${esc(f.last)} — ${f.ref || 'nouveau dossier'}</dd><dt>Impôt simulé</dt><dd>${T(s.tax)} (base ${T(s.base)})</dd><dt>Avantages fiscaux</dt><dd>${adv.length} recommandation${adv.length > 1 ? 's' : ''}</dd><dt>Optimisations</dt><dd>${opt.length} recommandation${opt.length > 1 ? 's' : ''}, toutes « à vérifier » jusqu’à validation</dd><dt>Statut du dossier</dt><dd>${f.status ? K.pill(C.STATUS, f.status) : 'Nouveau'}</dd></dl>
+        <div><div class="block-title"><b>Résultats des simulateurs à intégrer</b></div><table class="calc"><tbody>${Object.entries(C.SIMS).map(([kind, [label, page]]) => { const x = f.id ? C.sim(f, kind) : null
+          return `<tr><td>${label}</td><td>${x ? (x.stale ? '<span class="pill pill--warn">Intégré — dossier modifié depuis</span>' : `<span class="pill pill--ok">Intégré le ${x.at}</span>`) : '<span class="pill pill--neutral">Non intégré</span>'}</td><td class="num">${f.id ? `<a href="${page}?id=${f.id}">Ouvrir le simulateur</a>` : '<span class="small muted">Enregistrez d’abord le dossier</span>'}</td></tr>` }).join('')}</tbody></table></div>
+        <div class="notice notice--info"><svg class="i"><use href="#i-shield"/></svg><span>Après génération, soumettez le rapport à la validation d’un expert fiscal. Aucune recommandation ne doit être présentée comme certaine avant cette validation.</span></div>` },
+  }
+
+  function render() {
+    $('steps').innerHTML = `<section class="panel step-panel"><div class="panel__head"><h2 class="h2" tabindex="-1" id="sh">Étape ${step} — ${['Identification et situation fiscale', 'Saisie des revenus', 'Patrimoine et placements', 'Contrôle de cohérence', 'Calcul de la base imposable', 'Simulation de l’impôt', 'Génération du rapport'][step - 1]}</h2></div><div class="panel__body">${STEPS[step]()}</div></section>`
+    document.querySelectorAll('#stepper li').forEach((li, i) => (li.className = i + 1 < step ? 'is-done' : i + 1 === step ? 'is-current' : ''))
+    $('bar').style.width = (step / 7 * 100) + '%'
+    $('prev').disabled = step === 1; $('next').hidden = step === 7; $('gen').hidden = step !== 7
+    $('title').textContent = f.id ? `Dossier ${f.first} ${f.last}` : 'Nouveau dossier client'
+    $('crumb').textContent = f.ref || 'Nouveau dossier'
+    $('status').innerHTML = f.status ? K.pill(C.STATUS, f.status) : ''
+    $('step-live').textContent = `Étape ${step} sur 7`
+  }
+  const err = (fid, msg) => { const e = $(fid + '-err'); if (!e) return !msg; e.hidden = !msg; e.innerHTML = msg ? `${ico('alert')}${msg}` : ''; $(fid).setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg }
+  function valid() {
+    if (step !== 1) return true
+    const a = err('first', f.first.trim() ? '' : 'Prénom requis'), b = err('last', f.last.trim() ? '' : 'Nom requis')
+    const c = show('country') ? err('country', f.country.trim() ? '' : 'Pays de résidence requis pour un non-résident') : true
+    if (!a) $('first').focus(); else if (!b) $('last').focus(); else if (!c) $('country').focus()
+    return a && b && c
+  }
+  function persist() {
+    if (!f.id) { f = C.actions.create(f, WHO); history.replaceState(null, '', '?id=' + f.id) } else f = C.actions.save(f, WHO)
+    dirty = false; $('saved').textContent = 'Brouillon enregistré'
+  }
+
+  $('steps').addEventListener('input', (e) => {
+    const t = e.target
+    if (t.dataset.f) { f[t.dataset.f] = t.dataset.f === 'resident' ? t.value === '1' : t.dataset.f === 'year' ? +t.value : t.value; markDirty(); if (['decl', 'resident'].includes(t.dataset.f)) { if (t.dataset.f === 'resident' && !f.resident && f.decl === 'annuelle_revenus') { f.decl = 'non_resident' } render() } }
+    if (t.dataset.t) { const v = t.type === 'number' ? +t.value : t.value; f[t.dataset.t][+t.dataset.i][t.dataset.k] = v; markDirty(); if (t.type === 'number') { render(); document.querySelector(`[data-t="${t.dataset.t}"][data-i="${t.dataset.i}"][data-k="${t.dataset.k}"]`).focus() } } // totaux recalculés
+    if (t.dataset.cea) { f.cea[t.dataset.cea] = t.type === 'number' ? +t.value : t.value; markDirty() }
+    if (t.id === 'from' && t.value) { const src = C.get(t.value); f = { ...JSON.parse(JSON.stringify(src)), id: undefined, ref: undefined, status: undefined, simulatedAt: undefined, reportAt: undefined, submittedAt: undefined, validatedBy: undefined, validatedAt: undefined, first: src.first, last: src.last + ' (copie)' }; markDirty(); render() }
+  })
+  $('steps').addEventListener('change', (e) => { const d = e.target.dataset.doc; if (d) { f.docs = { ...(f.docs || {}), [d]: e.target.checked }; markDirty(); render() } })
+  $('steps').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add]'), del = e.target.closest('[data-del]')
+    if (add) { const k = add.dataset.add; f[k].push(k === 'gains' ? { label: '', sale: 0, cost: 0 } : k === 'assets' ? { label: '', value: 0 } : { label: '', amount: 0 }); markDirty(); render(); const rows = document.querySelectorAll(`[data-t="${k}"][data-k="label"]`); rows[rows.length - 1]?.focus() }
+    if (del) { const [k, i] = del.dataset.del.split(':'); f[k].splice(+i, 1); markDirty(); render() }
+    if (e.target.closest('#do-sim')) { persist(); f = C.actions.simulate(f.id, WHO); render(); toast('Simulation enregistrée (démonstration)') }
+  })
+  $('next').addEventListener('click', () => { if (!valid()) return; step++; render(); $('sh').focus(); window.scrollTo(0, 0) })
+  $('prev').addEventListener('click', () => { step--; render(); $('sh').focus(); window.scrollTo(0, 0) })
+  $('save').addEventListener('click', () => { if (step === 1 && !valid()) return; if (!f.first || !f.last) { step = 1; render(); return valid() } persist(); render(); toast('Brouillon enregistré') })
+  $('gen').addEventListener('click', () => {
+    if (!f.first || !f.last) { step = 1; render(); return valid() }
+    persist(); if (!f.simulatedAt) f = C.actions.simulate(f.id, WHO)
+    C.actions.report(f.id, WHO); dirty = false
+    location.href = 'conseil-rapport.html?id=' + f.id
+  })
+  render()
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paramètres fiscaux · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>.kpis { --cols: 3; margin-bottom: 24px; } .val { font-family: var(--serif); font-size: 16px; color: var(--navy); white-space: nowrap; }</style>
+</head>
+<body data-role="auto" data-roles="expert_fiscal" data-role-default="expert_fiscal" data-page="parametres" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Conseil patrimonial et fiscal</span>
+          <h1 class="h1">Paramètres fiscaux</h1>
+          <p class="lead">Renseignez et validez les paramètres utilisés par les simulations (CEA, impôt sur le revenu, impôt sur la fortune). Une simulation fondée sur un paramètre non validé l’indique au conseiller.</p>
+        </div>
+      </section>
+      <div class="notice notice--warn" style="margin-bottom:20px"><svg class="i"><use href="#i-alert"/></svg><span><b>Paramètres fiscaux configurables, à valider.</b> Le plafond CEA et le barème de l’impôt sur le revenu sont repris du simulateur public d’Amen Invest (ameninvest.com/espaces-clients/cea) ; le taux de l’impôt sur la fortune provient du jeu de données du prototype. Leur validation ici ne certifie pas leur conformité réelle.</span></div>
+      <section class="kpis" id="kpis" aria-label="Synthèse"></section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Paramètres</h2>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Paramètre</th><th>Valeur</th><th>Utilisé par</th><th>Source ou justification</th><th>Statut</th><th>Dernière mise à jour</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — paramètres configurables, à valider par un expert fiscal.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-edit" hidden role="dialog" aria-modal="true" aria-labelledby="me-t">
+  <form class="modal" id="f-edit" novalidate>
+    <div class="modal__head"><div><span class="eyebrow">Modifier le paramètre</span><h2 class="h2" id="me-t" style="margin-top:4px"></h2></div><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <div class="field"><label for="me-v">Valeur</label><input class="input" id="me-v" /><span class="hint" id="me-u"></span><span class="error" id="me-err" hidden></span></div>
+      <div class="field"><label for="me-s">Source ou justification</label><input class="input" id="me-s" placeholder="Texte de référence, article, date" /></div>
+      <p class="small muted" style="margin:0">Après modification, le paramètre devra être validé avant d’être considéré comme vérifié.</p>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--navy">Enregistrer</button></div>
+  </form>
+</div>
+<div class="overlay" id="m-valid" hidden role="dialog" aria-modal="true" aria-labelledby="mv-t">
+  <form class="modal" id="f-valid" novalidate>
+    <div class="modal__head"><div><span class="eyebrow">Valider le paramètre</span><h2 class="h2" id="mv-t" style="margin-top:4px"></h2></div><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <p style="margin:0" id="mv-val" class="strong"></p>
+      <div class="field"><label for="mv-s">Référence de la source officielle consultée</label><input class="input" id="mv-s" /><span class="error" id="mv-s-err" hidden></span></div>
+      <label class="check"><input type="checkbox" id="mv-ok" /> J’atteste avoir vérifié cette valeur auprès de la source indiquée.</label>
+      <span class="error" id="mv-ok-err" hidden></span>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--primary"><svg class="i"><use href="#i-check"/></svg>Valider le paramètre</button></div>
+  </form>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-expert.js"></script>
+<script>
+(function () {
+  const X = window.BNI_EXPERT, K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  let cur = null
+  const err = (id, msg) => { const e = $(id); e.hidden = !msg; e.innerHTML = msg ? `${ico('alert')}${msg}` : '' }
+  function render() {
+    const ps = X.params()
+    const c = (s) => ps.filter((p) => p.status === s).length
+    $('kpis').innerHTML = [['Paramètres validés', c('valide'), `sur ${ps.length}`], ['À vérifier', c('a_verifier'), 'valeurs de départ'], ['Modifiés, à valider', c('modifie'), 'en attente de validation']]
+      .map(([l, v, h]) => `<div class="kpi"><div class="kpi__label">${l}</div><div class="kpi__value">${v}</div><div class="kpi__hint">${h}</div></div>`).join('')
+    $('rows').innerHTML = ps.map((p) => `<tr><td class="strong">${p.label}</td><td><span class="val">${esc(p.value)}</span> <span class="small muted">${p.unit}</span></td>
+      <td class="small muted">${p.used}</td><td class="small">${p.source ? esc(p.source) : '<span class="muted">Non renseignée</span>'}</td>
+      <td>${K.pill(X.P_STATUS, p.status)}</td><td class="small muted">${esc(p.updated)}</td>
+      <td class="nowrap"><div class="btn-row"><button class="btn btn--ghost btn--sm" data-edit="${p.id}">Modifier</button>${p.status !== 'valide' ? `<button class="btn btn--primary btn--sm" data-valid="${p.id}">Valider</button>` : ''}</div></td></tr>`).join('')
+  }
+  $('rows').addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-edit]'), va = e.target.closest('[data-valid]')
+    if (ed) {
+      cur = X.params().find((p) => p.id === ed.dataset.edit)
+      $('me-t').textContent = cur.label; $('me-u').textContent = 'Unité : ' + cur.unit
+      $('me-v').value = $('me-v').defaultValue = cur.value; $('me-s').value = $('me-s').defaultValue = cur.source; err('me-err', '')
+      openModal('m-edit')
+    }
+    if (va) {
+      cur = X.params().find((p) => p.id === va.dataset.valid)
+      $('mv-t').textContent = cur.label; $('mv-val').textContent = `Valeur : ${cur.value} ${cur.unit}`
+      $('mv-s').value = $('mv-s').defaultValue = cur.source; $('mv-ok').checked = false; err('mv-s-err', ''); err('mv-ok-err', '')
+      openModal('m-valid')
+    }
+  })
+  $('f-edit').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = $('me-v').value.trim()
+    if (!v) { err('me-err', 'La valeur est obligatoire.'); return $('me-v').focus() }
+    if (v === cur.value && $('me-s').value.trim() === cur.source) { closeModal($('m-edit')); return }
+    X.setParam(cur.id, { value: v, source: $('me-s').value.trim(), status: 'modifie', updated: `Modifié par ${X.ME.name} le 26 oct. 2026` })
+    K.actions.logAction(X.ME.name, 'Mise à jour paramètres fiscaux', 'Paramètre fiscal', cur.id, cur.status, 'modifie', `${cur.label} : ${cur.value} → ${v}`)
+    closeModal($('m-edit')); toast('Paramètre modifié — validation requise'); render()
+  })
+  $('f-valid').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const s = $('mv-s').value.trim(), ok = $('mv-ok').checked
+    err('mv-s-err', s ? '' : 'Indiquez la référence de la source consultée.'); err('mv-ok-err', ok ? '' : 'Cochez l’attestation pour valider.')
+    if (!s) return $('mv-s').focus()
+    if (!ok) return $('mv-ok').focus()
+    X.setParam(cur.id, { source: s, status: 'valide', updated: `Validé par ${X.ME.name} le 26 oct. 2026` })
+    K.actions.logAction(X.ME.name, 'Validation d’un paramètre fiscal', 'Paramètre fiscal', cur.id, cur.status, 'valide', s)
+    closeModal($('m-valid')); toast('Paramètre validé'); render()
+  })
+  render()
+})()
+</script>
+</body>
+</html>

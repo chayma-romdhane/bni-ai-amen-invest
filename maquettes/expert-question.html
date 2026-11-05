@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Traitement d’une question · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1320px; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; align-items: start; }
+  .zone-label { display: flex; gap: 10px; align-items: center; }
+  .zone-label span { width: 24px; height: 24px; border-radius: 6px; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .write { position: sticky; top: 80px; }
+  .write form { display: grid; gap: 16px; padding: 18px 22px 8px; }
+  .write .textarea { min-height: 72px; }
+  .write #final { min-height: 120px; font-size: 14.5px; }
+  .docs { list-style: none; margin: 10px 0 0; padding: 0; }
+  .docs li { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+  .docs b { font-weight: 500; display: block; color: var(--ink); }
+  .docs .m { display: flex; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); margin: 3px 0 6px; }
+  .docs p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+  .docs .acts { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); }
+  .tag--old { border-color: #E8C4BF; color: var(--risk-ink); background: var(--risk-bg); }
+  .linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font-weight: 500; font-size: 12.5px; color: var(--blue); }
+  .linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .linkbtn[disabled] { color: var(--ink-3); cursor: default; text-decoration: none; }
+  .saved { font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 1100px) { .work { grid-template-columns: minmax(0, 1fr); } .write { position: static; } }
+  @media (max-width: 860px) { .write form { padding: 16px; } }
+</style>
+</head>
+<body data-role="auto" data-roles="expert_juridique expert_fiscal" data-role-default="expert_juridique" data-page="questions">
+<div class="app">
+  <div class="main">
+    <main class="content" id="page"></main>
+  </div>
+</div>
+
+<div class="overlay" id="m-send" hidden role="dialog" aria-modal="true" aria-labelledby="ms-t">
+  <form class="modal" id="f-send" novalidate>
+    <div class="modal__head"><h2 class="h2" id="ms-t">Envoyer la réponse au collaborateur ?</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <p style="margin:0;color:var(--ink-2)">La réponse sera transmise au collaborateur, la demande passera au statut « Réponse apportée » et la réponse sera enregistrée comme un cas de retour d’expérience réutilisable. L’action sera inscrite au journal d’audit.</p>
+      <dl class="kv" id="ms-sum"></dl>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--primary"><svg class="i"><use href="#i-send"/></svg>Envoyer la réponse</button></div>
+  </form>
+</div>
+<div class="overlay" id="m-complement" hidden role="dialog" aria-modal="true" aria-labelledby="mc-t">
+  <form class="modal" id="f-complement" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mc-t">Demander un complément d’information</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><div class="field"><label for="mc-c">Votre question au collaborateur</label><textarea class="textarea" id="mc-c" rows="3"></textarea><span class="error" id="mc-err" hidden></span></div>
+      <p class="small muted" style="margin:0">Le collaborateur verra votre message dans le suivi de sa demande. Votre brouillon est conservé.</p></div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--navy">Envoyer la demande</button></div>
+  </form>
+</div>
+<div class="overlay" id="m-classify" hidden role="dialog" aria-modal="true" aria-labelledby="mk-t">
+  <form class="modal" id="f-classify" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mk-t">Classer la question</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">La question sera close sans réponse. Indiquez le motif, visible par le collaborateur.</p>
+      <div class="field"><label for="mk-c">Motif du classement</label><textarea class="textarea" id="mk-c" rows="3"></textarea><span class="error" id="mk-err" hidden></span></div></div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--danger">Classer la question</button></div>
+  </form>
+</div>
+
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-expert.js"></script>
+<script>
+(function () {
+  const X = window.BNI_EXPERT, D = window.BNI_DATA, K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const ref = new URLSearchParams(location.search).get('ref')
+  const get = () => X.mine().find((r) => r.ref === ref)
+  let r = get()
+  if (!r) {
+    $('page').innerHTML = `<div class="empty panel"><p class="h3">Question introuvable</p><p style="margin:0 0 14px">Cette question n’existe pas ou ne vous est pas assignée. Une demande n’apparaît ici qu’après approbation du comité.</p><a class="btn btn--ghost" href="expert-questions.html?role=${X.ME.role}">Retour à la file</a></div>`
+    return
+  }
+  const locked = () => X.DONE.includes(r.status)
+  const a = X.ai(r)
+  const F = ['final', 'reasoning', 'references', 'reservations', 'recommendations']
+  const draft = r.draft || {}
+  const sent = X.answerOf(r)
+  const val = (k) => (sent || draft)[k] ? (Array.isArray((sent || draft)[k]) ? (sent || draft)[k].join('\n') : (sent || draft)[k]) : ''
+
+  // Documents de la base (zone 2) : corpus intégré, sources déjà citées en tête
+  const cited = a.sources.map((s) => s.split(' — ')[0])
+  const docs = D.NEWS.filter((n) => n.status === 'integre')
+  const rank = (n) => (cited.includes(n.ref) ? 0 : n.domain === r.subdomain ? 1 : 2)
+
+  $('page').innerHTML = `
+    <nav class="crumbs" aria-label="Fil d’Ariane"><a href="expert-questions.html?role=${X.ME.role}">Questions assignées</a>${ico('chev')}<span>${r.ref}</span></nav>
+    <section class="page-head" style="margin-bottom:20px"><div><h1 class="h1" style="font-size:28px;max-width:900px">${esc(r.question)}</h1>
+      <div class="meta" style="margin-top:8px"><span class="auth">${r.ref}</span><span class="sep"></span><span>${r.who}</span><span class="sep"></span><span>${D.DOMAINS[r.subdomain]}</span><span class="sep"></span><span>reçue le ${r.received}</span>${K.pill(X.PRIO, X.priority(r))}<span id="status-pill">${K.pill(D.EXP_STATUS, r.status)}</span></div></div></section>
+    <div id="banner"></div>
+    <div class="work">
+      <div class="stack">
+        <section class="panel detail" aria-labelledby="z1">
+          <header class="detail__head"><h2 class="h2 zone-label" id="z1"><span>1</span>Question et contexte</h2></header>
+          <section><h3>Question originale</h3><p>${esc(r.question)}</p></section>
+          <section><dl class="kv"><dt>Commentaire du collaborateur</dt><dd>${r.comment ? esc(r.comment) : '<span class="muted">Aucun</span>'}</dd><dt>Motif de l’escalade</dt><dd>${esc(r.motif)}</dd></dl></section>
+          <section><h3>Réponse générée par l’IA</h3>
+            <p style="margin-bottom:8px"><span class="status s-${a.cat === 1 ? 'ok' : a.cat === 2 ? 'warn' : 'risk'}">${ico(a.cat === 3 ? 'forward' : 'alert')}Fiabilité simulée ${r.score} % · catégorie ${a.cat}</span></p>
+            <p>${a.text ? esc(a.text) : '<span class="muted">Aucune réponse fiable n’a été fournie par l’assistant.</span>'}</p></section>
+          <section><h3>Sources récupérées</h3>${a.sources.length ? `<ul>${a.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : '<p class="muted">Aucune source exploitable.</p>'}</section>
+        </section>
+        <section class="panel detail" aria-labelledby="z2">
+          <header class="detail__head"><h2 class="h2 zone-label" id="z2"><span>2</span>Recherche documentaire</h2></header>
+          <section>
+            <label class="search" style="max-width:none;background:var(--surface)"><svg class="i"><use href="#i-search"/></svg><input type="search" id="doc-q" placeholder="Rechercher dans la base documentaire…" aria-label="Rechercher dans la base documentaire" /></label>
+            <ul class="docs" id="docs"></ul>
+          </section>
+        </section>
+      </div>
+      <section class="panel write" aria-labelledby="z3">
+        <header class="detail__head" style="padding-bottom:14px"><h2 class="h2 zone-label" id="z3"><span>3</span>Rédaction de la réponse</h2><span class="saved" id="saved">${r.draft ? 'Brouillon enregistré' : ''}</span></header>
+        <form id="answer" novalidate>
+          <div class="field"><label for="final">Réponse finale</label><textarea class="textarea" id="final" aria-describedby="final-err">${esc(val('final'))}</textarea><span class="error" id="final-err" hidden></span></div>
+          <div class="field"><label for="reasoning">Raisonnement</label><textarea class="textarea" id="reasoning">${esc(val('reasoning'))}</textarea></div>
+          <div class="field"><label for="references">Références utilisées</label><textarea class="textarea" id="references" placeholder="Une référence par ligne — utilisez « Ajouter aux références » dans la zone 2.">${esc(val('references'))}</textarea></div>
+          <div class="field"><label for="reservations">Réserves éventuelles</label><textarea class="textarea" id="reservations">${esc(val('reservations'))}</textarea></div>
+          <div class="field"><label for="recommendations">Recommandations de consultation complémentaire</label><textarea class="textarea" id="recommendations">${esc(val('recommendations'))}</textarea></div>
+        </form>
+        <div class="decision" id="actions"></div>
+      </section>
+    </div>
+    <footer class="disclaimer"><span>Prototype BNI-AI — question et documents fictifs.</span><span>Amen Invest · usage interne</span></footer>`
+
+  function renderDocs() {
+    const t = $('doc-q').value.trim().toLowerCase()
+    const used = $('references').value
+    const list = docs.filter((n) => !t || [n.title, n.titleFr, n.summary, n.ref, ...(n.articles || [])].join(' ').toLowerCase().includes(t))
+      .sort((x, y) => rank(x) - rank(y) || y.pub.localeCompare(x.pub)).slice(0, t ? 12 : 5)
+    const replaced = (n) => K.docs().some((d) => d.status === 'integre' && d.previous?.newsId === n.id)
+    $('docs').innerHTML = list.map((n) => {
+      const art = (n.articles || [])[0] || 'Document entier'
+      const line = `${n.ref} — ${art}`
+      return `<li><b ${n.lang === 'ar' && !n.titleFr ? 'dir="rtl" lang="ar"' : ''}>${esc(n.titleFr || n.title)}</b>
+        <div class="m"><span>${n.ref}</span><span>${D.TYPES[n.type]}</span><span>${D.fmt(n.pub)}</span><span>${esc(art)}</span>
+          <span class="tag ${replaced(n) ? 'tag--old' : ''}">${replaced(n) ? 'Version remplacée' : 'En vigueur'}</span>${cited.includes(n.ref) ? '<span class="tag">Citée par l’IA</span>' : ''}${n.lang === 'ar' ? '<span class="tag">Arabe</span>' : ''}<span class="demo-tag">Fictif</span></div>
+        <p>${esc(n.summaryFr || n.summary)}</p>
+        <div class="acts"><button type="button" class="linkbtn" data-add="${esc(line)}" ${used.includes(line) || locked() ? 'disabled' : ''}>${used.includes(line) ? 'Ajoutée aux références' : 'Ajouter aux références'}</button>
+          <a class="linkbtn" href="collab-actualite-detail.html?id=${n.id}&role=${X.ME.role}">Consulter le document</a></div></li>`
+    }).join('') || '<li class="muted">Aucun document ne correspond.</li>'
+  }
+
+  function renderState() {
+    r = get()
+    $('status-pill').innerHTML = K.pill(D.EXP_STATUS, r.status)
+    F.forEach((k) => ($(k).readOnly = locked()))
+    let banner = ''
+    if (r.status === 'complements_demandes') banner = `<div class="notice notice--warn" style="margin-bottom:20px">${ico('clock')}<span><b>Complément demandé au collaborateur :</b> « ${esc(r.complement)} » En attente de sa réponse ; vous pouvez continuer à rédiger.</span></div>`
+    if (r.status === 'reponse_apportee') banner = `<div class="notice notice--ok" style="margin-bottom:20px">${ico('check')}<span><b>Réponse envoyée${r.answeredAt ? ' le ' + r.answeredAt : ''}.</b> Elle est capitalisée comme retour d’expérience réutilisable. <a class="link-blue" href="expert-historique.html?role=${X.ME.role}">Voir l’historique</a></span></div>`
+    if (r.status === 'classee') banner = `<div class="notice notice--neutral notice--demo" style="margin-bottom:20px">${ico('archive')}<span><b>Question classée.</b> Motif : ${esc(r.classReason || '')}</span></div>`
+    $('banner').innerHTML = banner
+    $('actions').innerHTML = locked() ? '<span class="small muted">Question traitée — lecture seule.</span>' : `
+      <button type="button" class="btn btn--quiet" data-a="classify">${ico('archive')}Classer la question</button>
+      <button type="button" class="btn btn--ghost" data-a="complement">${ico('chat')}Demander un complément</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn--ghost" data-a="draft">Enregistrer le brouillon</button>
+      <button type="button" class="btn btn--primary" data-a="send">${ico('send')}Envoyer la réponse</button>`
+    renderDocs()
+    X.refreshNav()
+  }
+
+  const collect = () => ({
+    final: $('final').value.trim(), reasoning: $('reasoning').value.trim(),
+    references: $('references').value.split('\n').map((x) => x.trim()).filter(Boolean),
+    reservations: $('reservations').value.trim(), recommendations: $('recommendations').value.trim(),
+  })
+  // Les valeurs enregistrées deviennent la référence pour la détection des modifications non sauvegardées
+  const markSaved = () => F.forEach((k) => ($(k).defaultValue = $(k).value))
+  let dirty = false
+  $('answer').addEventListener('input', () => { dirty = true; $('saved').textContent = 'Modifications non enregistrées' })
+  window.addEventListener('beforeunload', (e) => { if (dirty && !locked()) { e.preventDefault(); e.returnValue = '' } })
+
+  document.addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add]')
+    if (add && !add.disabled) {
+      const t = $('references'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + add.dataset.add
+      dirty = true; $('saved').textContent = 'Modifications non enregistrées'; renderDocs(); return
+    }
+    const act = e.target.closest('[data-a]')?.dataset.a
+    if (!act) return
+    if (act === 'draft') {
+      K.actions.expertSave(ref, X.ME.name, collect()); dirty = false; markSaved()
+      $('saved').textContent = 'Brouillon enregistré à l’instant'; toast('Brouillon enregistré'); return renderState()
+    }
+    if (act === 'send') {
+      const c = collect()
+      if (!c.final) { $('final-err').hidden = false; $('final-err').innerHTML = `${ico('alert')}La réponse finale est obligatoire pour l’envoi.`; $('final').setAttribute('aria-invalid', 'true'); return $('final').focus() }
+      $('final-err').hidden = true; $('final').setAttribute('aria-invalid', 'false')
+      $('ms-sum').innerHTML = `<dt>Destinataire</dt><dd>${r.who}</dd><dt>Demande</dt><dd>${r.ref}</dd><dt>Références</dt><dd>${c.references.length || 'Aucune'}</dd>`
+      return openModal('m-send')
+    }
+    if (act === 'complement') { $('mc-err').hidden = true; return openModal('m-complement') }
+    if (act === 'classify') { $('mk-err').hidden = true; return openModal('m-classify') }
+  })
+  $('doc-q').addEventListener('input', renderDocs)
+  $('f-send').addEventListener('submit', (e) => {
+    e.preventDefault()
+    K.actions.expertSend(ref, X.ME.name, collect()); dirty = false; markSaved(); closeModal($('m-send'))
+    toast(`Réponse envoyée à ${r.who} — notification transmise et réponse capitalisée`); renderState(); window.scrollTo(0, 0)
+  })
+  const needText = (id, msg) => { if ($(id).value.trim()) return true; const er = $(id.replace('-c', '-err')); er.hidden = false; er.innerHTML = `${ico('alert')}${msg}`; $(id).focus(); return false }
+  $('f-complement').addEventListener('submit', (e) => {
+    e.preventDefault(); if (!needText('mc-c', 'Rédigez votre question au collaborateur.')) return
+    K.actions.expertSave(ref, X.ME.name, collect()); K.actions.expertComplement(ref, X.ME.name, $('mc-c').value.trim()); dirty = false; markSaved(); closeModal($('m-complement'))
+    toast('Complément demandé au collaborateur'); renderState()
+  })
+  $('f-classify').addEventListener('submit', (e) => {
+    e.preventDefault(); if (!needText('mk-c', 'Le motif du classement est obligatoire.')) return
+    K.actions.expertClassify(ref, X.ME.name, $('mk-c').value.trim()); dirty = false; closeModal($('m-classify'))
+    toast('Question classée'); renderState()
+  })
+  renderState()
+})()
+</script>
+</body>
+</html>

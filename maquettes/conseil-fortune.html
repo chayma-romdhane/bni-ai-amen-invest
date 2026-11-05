@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Impôt sur la fortune · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1120px; }
+  .assets { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .assets th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .assets td { padding: 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  .assets .num { text-align: right; white-space: nowrap; }
+  .assets tr.is-out td:first-child, .assets tr.is-out .num { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line); }
+  .assets .input { height: 34px; font-size: 13px; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .calc td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); }
+  .calc .num { text-align: right; white-space: nowrap; }
+  .calc tr.total td { font-weight: 600; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: 0; font-size: 15px; }
+  .list { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.55; }
+  .form-doc { border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 28px 32px; }
+  .form-doc header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--navy); padding-bottom: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .form-doc header .demo-tag { align-self: flex-start; }
+  .form-doc header b { font-family: var(--serif); font-size: 19px; color: var(--navy); font-weight: 500; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+  .line .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .line.is-ok { background: #F6FAF6; }
+  @media (max-width: 600px) { .line { grid-template-columns: minmax(0, 1fr); gap: 4px; } .line .amount { text-align: left; } .form-doc { padding: 18px; } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite expert_fiscal" data-role-default="collaborateur" data-page="fortune" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:18px"><div><span class="overline">Conseil patrimonial et fiscal</span><h1 class="h1">Impôt sur la fortune — évaluation indicative</h1><p class="lead">Évaluez de façon indicative l’impôt sur la fortune d’un dossier fictif et préparez la déclaration préremplie. Toute exclusion doit être justifiée et vérifiée par un expert fiscal.</p></div></section>
+      <div class="notice notice--warn" style="margin-bottom:18px"><svg class="i"><use href="#i-alert"/></svg><span><b>Aucun taux, barème ou exonération n’est présenté comme une règle tunisienne en vigueur.</b> Le taux utilisé est un paramètre de démonstration configurable ; aucune exclusion n’est appliquée automatiquement.</span></div>
+      <div class="field" style="max-width:420px;margin-bottom:20px"><label for="file">Dossier client fictif</label><select class="select" id="file"></select></div>
+      <div class="grid-main">
+        <section class="panel" aria-labelledby="a-t">
+          <div class="panel__head" style="padding-bottom:8px"><h2 class="h2" id="a-t">Patrimoine déclaré</h2></div>
+          <div class="table-wrap"><table class="assets"><thead><tr><th>Élément</th><th class="num">Valeur</th><th>Traitement</th><th>Justification de l’exclusion</th></tr></thead><tbody id="rows"></tbody></table></div>
+        </section>
+        <section class="panel" aria-labelledby="r-t">
+          <div class="panel__head"><h2 class="h2" id="r-t">Résultat indicatif</h2></div>
+          <div class="panel__body" id="result"></div>
+        </section>
+      </div>
+      <section class="panel" style="margin-top:24px" aria-labelledby="d-t">
+        <div class="panel__head"><h2 class="h2" id="d-t">Déclaration de l’impôt sur la fortune préremplie</h2><span class="small muted" id="verified" role="status"></span></div>
+        <div class="panel__body" id="decl"></div>
+      </section>
+      <section class="panel" style="margin-top:24px" aria-labelledby="h-t"><div class="panel__head"><h2 class="h2" id="h-t">Hypothèses et points à vérifier par un expert</h2></div><div class="panel__body"><ul class="list" id="hyp"></ul></div></section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — évaluation indicative ; paramètres non officiels.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE, { ico, toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const T = C.fmtTND
+  $('file').innerHTML = C.all().map((f) => `<option value="${f.id}">${C.fileLabel(f)}</option>`).join('')
+  let assets = [], ok = {}
+  const load = () => { assets = JSON.parse(JSON.stringify(C.get($('file').value).assets)); ok = {}; render() }
+  // Une exclusion non justifiée n'est pas appliquée
+  const applied = () => assets.map((a) => ({ ...a, excluded: a.excluded && !!(a.why || '').trim() }))
+  const formLines = (w) => [...w.retained.map((a) => ({ label: a.label, value: a.value })), ...w.excluded.map((a) => ({ label: `Exclusion proposée — ${a.label}`, value: -a.value }))].map((l) => ({ ...l, ok: !!ok[l.label] }))
+  function renderDecl(w) {
+    const f = C.get($('file').value), lines = formLines(w), n = lines.filter((l) => l.ok).length
+    $('verified').textContent = `${n} ligne${n > 1 ? 's' : ''} vérifiée${n > 1 ? 's' : ''} sur ${lines.length}`
+    $('decl').innerHTML = `<div class="form-doc"><header><div><b>Impôt sur la fortune — ${f.year}</b><div class="small muted">Contribuable : ${esc(f.first)} ${esc(f.last)} · ${f.ref} · ${f.resident ? 'résident' : 'non-résident'}</div></div><span class="demo-tag">Document de démonstration</span></header>
+      ${lines.map((l, i) => `<div class="line ${l.ok ? 'is-ok' : ''}"><span>${esc(l.label)}</span><span class="amount">${l.value < 0 ? '− ' + T(-l.value) : T(l.value)}</span><label class="check"><input type="checkbox" data-ok="${esc(l.label)}" ${l.ok ? 'checked' : ''} /> Vérifié</label></div>`).join('')}
+      <div class="line"><b>Base imposable déclarée</b><b class="amount">${T(w.base)}</b><span></span></div>
+      <div class="line"><span>Impôt indicatif (taux de démonstration ${String(w.rate).replace('.', ',')} %)</span><b class="amount">${T(w.tax)}</b><span></span></div>
+      <p class="small muted" style="margin-top:12px">Lignes reprises du patrimoine déclaré ci-dessus ; chaque ligne doit être vérifiée avec les justificatifs avant usage.</p>
+      <div class="btn-row no-print" style="margin-top:14px;align-items:center"><button class="btn btn--primary" id="inject" type="button" ${C.locked(f) ? 'disabled' : ''}>${ico('report')}Intégrer au rapport</button><button class="btn btn--ghost" id="print" type="button">${ico('print')}Imprimer / exporter (PDF)</button><span class="small muted">${C.injectState(f, 'fortune')}</span></div></div>`
+  }
+  function render() {
+    $('rows').innerHTML = assets.map((a, i) => `<tr class="${a.excluded && a.why ? 'is-out' : ''}"><td>${esc(a.label)}</td><td class="num">${T(a.value)}</td>
+      <td><label class="check"><input type="checkbox" data-ex="${i}" ${a.excluded ? 'checked' : ''} /> Exclure</label></td>
+      <td>${a.excluded ? `<input class="input" data-why="${i}" value="${esc(a.why || '')}" placeholder="Justification obligatoire" aria-label="Justification de l’exclusion : ${esc(a.label)}" ${a.why ? '' : 'aria-invalid="true"'} />${a.why ? '' : '<span class="error" style="margin-top:4px">Sans justification, l’élément reste retenu.</span>'}` : '<span class="muted small">Retenu</span>'}</td></tr>`).join('')
+    const w = C.wealth({ assets: applied() })
+    $('result').innerHTML = `<table class="calc"><tbody><tr><td>Patrimoine déclaré</td><td class="num">${T(w.declared)}</td></tr><tr><td>Éléments retenus (${w.retained.length})</td><td class="num">${T(w.declared - w.exclTotal)}</td></tr><tr><td>Éléments exclus (${w.excluded.length})</td><td class="num">− ${T(w.exclTotal)}</td></tr>
+      <tr class="total"><td>Base imposable estimée</td><td class="num">${T(w.base)}</td></tr><tr><td>Taux de démonstration ${K.pill(C.P_STATUS, w.status)}</td><td class="num">${String(w.rate).replace('.', ',')} %</td></tr>
+      <tr><td>Calcul détaillé</td><td class="num">${T(w.base)} × ${String(w.rate).replace('.', ',')} %</td></tr><tr class="total"><td>Impôt indicatif</td><td class="num">${T(w.tax)}</td></tr></tbody></table>
+      ${w.excluded.length ? `<p class="small" style="margin-top:12px"><b>Exclusions retenues :</b> ${w.excluded.map((a) => `${esc(a.label)} — ${esc(a.why)}`).join(' ; ')}</p>` : ''}`
+    $('hyp').innerHTML = [
+      `Taux de ${String(w.rate).replace('.', ',')} % : paramètre de démonstration ${w.status === 'valide' ? 'validé par un expert fiscal' : 'non validé'} ; ce n’est pas une règle tunisienne vérifiée.`,
+      'Valeurs du patrimoine déclarées par le conseiller, non vérifiées (justificatifs à réunir).',
+      'Aucun seuil d’imposition, aucune décote et aucune exonération ne sont appliqués automatiquement.',
+      ...w.excluded.map((a) => `Exclusion de « ${a.label} » à confirmer par un expert fiscal (motif indiqué : ${a.why}).`),
+      ...assets.filter((a) => a.excluded && !(a.why || '').trim()).map((a) => `Exclusion de « ${a.label} » demandée sans justification : non appliquée.`),
+    ].map((x) => `<li>${esc(x)}</li>`).join('')
+    renderDecl(w)
+  }
+  $('file').addEventListener('change', load)
+  $('rows').addEventListener('change', (e) => { const i = e.target.dataset.ex; if (i === undefined) return; assets[+i].excluded = e.target.checked; if (!e.target.checked) assets[+i].why = ''; render(); $('rows').querySelector(`[data-why="${i}"]`)?.focus() })
+  $('rows').addEventListener('change', (e) => { const i = e.target.dataset.why; if (i === undefined) return; assets[+i].why = e.target.value; render() })
+  $('decl').addEventListener('change', (e) => { const l = e.target.dataset.ok; if (l === undefined) return; ok[l] = e.target.checked; render() })
+  $('decl').addEventListener('click', (e) => {
+    if (e.target.closest('#print')) window.print()
+    if (!e.target.closest('#inject')) return
+    const f = C.get($('file').value), a = applied()
+    C.actions.inject(f.id, 'fortune', { assets: a }, formLines(C.wealth({ assets: a })), 'Amine Ben Salah')
+    toast(C.injectToast(f)); render()
+  })
+  const pre = new URLSearchParams(location.search).get('id'); $('file').value = pre && C.get(pre) ? pre : C.firstEditable()
+  load()
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assistant réglementaire · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .content.chat-page { max-width: none; padding: 0; margin: 0; }
+  .chat-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: calc(100vh - 64px); }
+
+  /* Historique des conversations */
+  .convs { border-right: 1px solid var(--line); background: var(--surface-2); display: flex; flex-direction: column; min-height: 0; }
+  .convs__head { padding: 18px 18px 12px; display: grid; gap: 10px; border-bottom: 1px solid var(--line-soft); }
+  .convs__list { overflow-y: auto; padding: 6px 10px 16px; flex: 1; }
+  .convs__group { margin: 14px 8px 6px; }
+  .conv { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 10px; border-radius: 8px; cursor: pointer; }
+  .conv:hover { background: #F2EFE8; }
+  .conv[aria-current="true"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .conv b { display: block; font-weight: 500; font-size: 13px; color: var(--ink); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .conv span { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--ink-3); }
+  .conv i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .dot-ok { background: var(--ok); } .dot-warn { background: var(--warn); } .dot-risk { background: var(--risk); }
+
+  /* Conversation */
+  .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .chat__head { padding: 18px 32px 14px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; gap: 20px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+  .chat__head .h1 { font-size: 24px; }
+  .chat__head p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; max-width: 640px; }
+  .chat__meta { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+  .chat__meta span { display: inline-flex; gap: 6px; align-items: center; }
+  .chat__meta .i { width: 14px; height: 14px; }
+  .thread { flex: 1; overflow-y: auto; padding: 28px 32px 40px; }
+  .thread__inner { max-width: 860px; margin: 0 auto; display: grid; gap: 22px; }
+
+  .msg-user { justify-self: end; max-width: 78%; background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 14px 14px 4px 14px; font-size: 14.5px; line-height: 1.5; }
+  .msg-user small { display: block; margin-top: 6px; font-size: 11.5px; color: rgba(255,255,255,.65); }
+  .answer { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .answer__status { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+  .answer__status .score { min-width: 220px; }
+  .answer__body { padding: 18px 20px 6px; display: grid; gap: 18px; }
+  .sec h4 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+  .sec p { margin: 0; color: var(--ink); line-height: 1.6; }
+  .sec .lead-answer { font-family: var(--serif); font-size: 17px; line-height: 1.55; color: var(--ink); }
+  .sec .muted-p { color: var(--ink-2); font-size: 13.5px; }
+  [dir="rtl"].sec p, [dir="rtl"] .lead-answer { font-family: var(--arabic); font-size: 16px; line-height: 1.9; }
+  .sources { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .sources li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid var(--line-soft); counter-increment: s; }
+  .sources li::before { content: counter(s); width: 22px; height: 22px; border-radius: 6px; background: var(--blue-100); color: var(--blue); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+  .sources b { font-weight: 500; color: var(--ink); }
+  .sources .m { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .sources .acts { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); }
+  .tag--old { border-color: #E8C4BF; color: var(--risk-ink); background: var(--risk-bg); }
+  .answer__foot { padding: 12px 20px 14px; border-top: 1px solid var(--line-soft); background: var(--surface-2); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .answer__foot small { font-size: 12px; color: var(--ink-3); }
+  .rate { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+  .req-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .thinking { display: flex; gap: 10px; align-items: center; color: var(--ink-3); font-size: 13.5px; padding: 6px 2px; }
+
+  .empty-chat { max-width: 640px; margin: 32px auto; text-align: center; display: grid; gap: 14px; }
+  .empty-chat .h2 { font-size: 24px; }
+  .empty-chat ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 0; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .empty-chat li + li { border-top: 1px solid var(--line-soft); }
+  .empty-chat button { width: 100%; border: 0; background: none; text-align: left; padding: 13px 16px; cursor: pointer; font-size: 14px; color: var(--blue); display: flex; gap: 10px; }
+  .empty-chat button:hover { background: var(--surface-2); }
+
+  .composer { border-top: 1px solid var(--line); background: var(--surface); padding: 14px 32px 16px; }
+  .composer form { max-width: 860px; margin: 0 auto; display: grid; gap: 6px; }
+  .composer .box { display: flex; gap: 10px; align-items: flex-end; border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 14px; background: #FDFCFA; transition: border-color var(--ease), box-shadow var(--ease); }
+  .composer .box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(30,59,137,.1); }
+  .composer textarea { flex: 1; border: 0; background: none; resize: none; outline: none; font-size: 14.5px; line-height: 1.5; max-height: 160px; padding: 6px 0; }
+  .composer small { font-size: 11.5px; color: var(--ink-3); text-align: center; }
+
+  .drawer blockquote { margin: 0; padding: 14px 16px; border-left: 3px solid var(--blue); background: var(--surface-2); border-radius: 0 8px 8px 0; color: var(--ink); line-height: 1.6; }
+  .drawer blockquote[dir="rtl"] { border-left: 0; border-right: 3px solid var(--blue); border-radius: 8px 0 0 8px; font-family: var(--arabic); font-size: 16px; line-height: 1.9; }
+  .kv { margin: 0; display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 14px; font-size: 13px; }
+  .kv dt { color: var(--ink-3); } .kv dd { margin: 0; color: var(--ink); }
+  .readonly { padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2); font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+  .convs-toggle { display: none; }
+
+  @media (max-width: 1100px) {
+    .chat-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .convs { border-right: 0; border-bottom: 1px solid var(--line); }
+    .convs__list { max-height: 320px; }
+    .convs.is-collapsed .convs__list, .convs.is-collapsed .convs__search { display: none; }
+    .convs-toggle { display: inline-flex; }
+    .thread { overflow: visible; }
+  }
+  @media (max-width: 860px) {
+    .chat__head, .thread, .composer { padding-left: 16px; padding-right: 16px; }
+    .msg-user { max-width: 92%; }
+    .answer__status, .answer__body, .answer__foot { padding-left: 14px; padding-right: 14px; }
+    .composer { position: sticky; bottom: 0; }
+  }
+</style>
+</head>
+<body data-role="collaborateur" data-page="assistant">
+<div class="app">
+  <div class="main">
+    <main class="content chat-page">
+      <div class="chat-layout">
+        <!-- Historique -->
+        <aside class="convs is-collapsed" aria-label="Historique des conversations">
+          <div class="convs__head">
+            <div class="row-between" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span class="eyebrow">Conversations</span>
+              <button class="btn btn--ghost btn--sm convs-toggle" id="convs-toggle" aria-expanded="false">Afficher (<span id="conv-count">14</span>)</button>
+            </div>
+            <button class="btn btn--primary" id="new-conv"><svg class="i"><use href="#i-plus"/></svg>Nouvelle conversation</button>
+            <label class="search convs__search" style="max-width:none;background:var(--surface)"><svg class="i"><use href="#i-search"/></svg><input type="search" id="conv-search" placeholder="Filtrer mes conversations" aria-label="Filtrer mes conversations" /></label>
+          </div>
+          <nav class="convs__list" id="conv-list"></nav>
+        </aside>
+
+        <!-- Conversation -->
+        <section class="chat" aria-labelledby="chat-title">
+          <header class="chat__head">
+            <div>
+              <h1 class="h1" id="chat-title">Assistant réglementaire BNI-AI</h1>
+              <p>Assistant documentaire de démonstration : droit tunisien, fiscalité, réglementation financière et procédures internes d’Amen Invest. Réponses simulées, fondées uniquement sur le corpus fictif validé par le comité des risques.</p>
+            </div>
+            <div class="chat__meta">
+              <span><svg class="i"><use href="#i-db"/></svg>Corpus mis à jour le <b id="corpus-date" style="font-weight:500;color:var(--ink-2)"></b></span>
+              <span><svg class="i"><use href="#i-globe"/></svg>Langue : <b id="lang" style="font-weight:500;color:var(--ink-2)">français</b></span>
+            </div>
+          </header>
+          <div class="thread" id="thread" aria-live="polite"><div class="thread__inner" id="thread-inner"></div></div>
+          <div class="composer">
+            <form id="ask" novalidate>
+              <div class="box">
+                <label class="sr-only" for="q">Votre question</label>
+                <textarea id="q" rows="1" placeholder="Posez votre question en français ou en arabe…"></textarea>
+                <button class="btn btn--primary" type="submit" id="send" aria-label="Envoyer la question"><svg class="i"><use href="#i-send"/></svg><span>Envoyer</span></button>
+              </div>
+              <small>Entrée pour envoyer · Maj + Entrée pour aller à la ligne · Les scores de fiabilité sont simulés.</small>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Panneau latéral : extrait d'une source -->
+<div class="drawer-wrap" id="src-drawer" hidden>
+  <div class="drawer-overlay" data-close></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="src-title">
+    <div class="drawer__head"><div><span class="eyebrow">Source citée</span><h2 class="h2" id="src-title" style="margin-top:4px;font-size:18px"></h2></div><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="drawer__body" id="src-body"></div>
+  </aside>
+</div>
+
+<!-- Modale : transmission à un expert -->
+<div class="overlay" id="m-escalate" hidden role="dialog" aria-modal="true" aria-labelledby="esc-title">
+  <form class="modal" id="esc-form" novalidate style="width:min(680px,100%)">
+    <div class="modal__head"><div><span class="eyebrow">Demande d’expertise</span><h2 class="h2" id="esc-title" style="margin-top:4px">Demander une validation à un expert</h2></div><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <div class="field"><span class="label">Question d’origine</span><div class="readonly" id="esc-q"></div></div>
+      <div class="field"><span class="label">Réponse de l’assistant</span><div class="readonly" id="esc-a"></div></div>
+      <div class="field"><span class="label">Sources déjà trouvées</span><div class="readonly" id="esc-s"></div></div>
+      <div class="form-grid">
+        <div class="field"><label for="esc-motif">Motif de la demande</label>
+          <select class="select" id="esc-motif">
+            <option>Validation humaine recommandée</option>
+            <option>Score de fiabilité insuffisant</option>
+            <option>Sujet sensible</option>
+            <option>Absence de source exploitable</option>
+            <option>Texte abrogé ou remplacé</option>
+            <option>Autre (préciser en commentaire)</option>
+          </select></div>
+        <div class="field"><label for="esc-domain">Domaine</label>
+          <select class="select" id="esc-domain"><option value="juridique">Juridique</option><option value="fiscal">Fiscal</option></select></div>
+      </div>
+      <div class="field"><label for="esc-expert">Expert</label>
+        <select class="select" id="esc-expert" aria-describedby="esc-expert-hint esc-expert-err"></select>
+        <span class="hint" id="esc-expert-hint">Seuls les experts actifs de la spécialité choisie peuvent être sélectionnés.</span>
+        <span class="error" id="esc-expert-err" hidden></span></div>
+      <div class="field"><label for="esc-comment">Commentaire (facultatif)</label><textarea class="textarea" id="esc-comment" rows="3" placeholder="Contexte utile pour l’expert, sans donnée personnelle réelle."></textarea></div>
+      <div class="notice notice--info"><svg class="i"><use href="#i-shield"/></svg><span>La demande est d’abord examinée par le comité des risques. Elle n’apparaîtra dans la file de l’expert qu’après son approbation.</span></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--primary"><svg class="i"><use href="#i-send"/></svg>Envoyer la demande</button></div>
+  </form>
+</div>
+
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script>
+(function () {
+  const D = window.BNI_DATA, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const isAr = (s) => /[؀-ۿ]/.test(s)
+  $('corpus-date').textContent = D.CORPUS_DATE
+
+  // Conversations : 14 questions de démonstration + questions posées pendant la session
+  const convs = D.QUESTIONS.map((q) => ({ ...q }))
+  const requestFor = (q) => D.sessionRequests().find((r) => r.qid === q.id) || D.REQUESTS.find((r) => r.ref === q.request)
+  let current = null
+
+  function renderList() {
+    const f = $('conv-search').value.trim().toLowerCase()
+    const items = convs.filter((c) => !f || c.q.toLowerCase().includes(f))
+    const groups = [['Aujourd’hui', (c) => c.date === '2026-10-26'], ['Cette semaine', (c) => c.date >= '2026-10-19' && c.date < '2026-10-26'], ['Plus ancien', (c) => c.date < '2026-10-19']]
+    $('conv-list').innerHTML = groups.map(([label, test]) => {
+      const g = items.filter(test)
+      if (!g.length) return ''
+      return `<p class="eyebrow convs__group">${label}</p>` + g.map((c) => {
+        const [lab, tone] = D.CAT[c.cat]
+        return `<button class="conv" data-conv="${c.id}" aria-current="${current && current.id === c.id}">
+          <b ${isAr(c.q) ? 'dir="rtl" lang="ar"' : ''}>${esc(c.q)}</b>
+          <span><i class="dot-${tone}"></i>${lab} · ${c.score} % · ${D.fmt(c.date, { day: 'numeric', month: 'short' })}</span></button>`
+      }).join('')
+    }).join('') || '<p class="small muted" style="padding:12px">Aucune conversation ne correspond.</p>'
+    $('conv-count').textContent = convs.length
+  }
+
+  function sourceItem(s, i, qid) {
+    const auth = D.AUTH[s.auth]
+    const old = s.textStatus !== 'En vigueur'
+    return `<li><div>
+      <b ${s.lang === 'ar' && !s.titleOriginal ? '' : ''}>${esc(s.ref)} — ${esc(s.title)}</b>
+      <div class="m"><span>${esc(s.passage)}</span><span>${s.date ? D.fmt(s.date) : ''}</span>
+        <span class="tag ${old ? 'tag--old' : ''}">${esc(s.textStatus)}</span><span class="tag">${esc(s.version)}</span>${s.lang === 'ar' ? '<span class="tag">Source en arabe</span>' : ''}<span class="demo-tag">Fictif</span></div>
+      <div class="acts"><button type="button" class="textlink link-blue" style="background:none;border:0;padding:0;cursor:pointer;font-weight:500;font-size:12.5px" data-src="${qid}:${i}">Voir l’extrait</button>
+      ${auth && auth.url ? `<a class="ext" style="font-size:12.5px" href="${auth.url}" target="_blank" rel="noopener">Site de l’autorité : ${auth.host}${ico('ext')}</a>` : '<span class="small muted">Document interne Amen Invest</span>'}</div>
+    </div></li>`
+  }
+
+  function answerHtml(c) {
+    const a = c.answer, [lab, tone, icon] = D.CAT[c.cat]
+    const ar = c.lang === 'ar', dir = ar ? ' dir="rtl" lang="ar"' : ''
+    const color = { ok: 'var(--ok)', warn: 'var(--warn)', risk: 'var(--risk)' }[tone]
+    const req = requestFor(c)
+    let notice = ''
+    if (c.cat === 1) notice = `<div class="notice notice--ok">${ico('check')}<span>Réponse confirmée selon les sources disponibles.</span></div>`
+    if (c.cat === 2) notice = `<div class="notice notice--warn">${ico('alert')}<span><b>Réponse provisoire.</b> Une validation humaine est recommandée avant toute utilisation.${c.superseded ? ' Une des sources citées est une version remplacée : la réponse ne peut pas être confirmée.' : ''}</span></div>`
+    if (c.cat === 3) notice = `<div class="notice notice--risk">${ico('forward')}<span>Les sources disponibles ne permettent pas de fournir une réponse suffisamment fiable. Pour obtenir une réponse adaptée à votre situation, veuillez consulter un expert juridique ou fiscal.${c.sensitive ? ' <b>Sujet sensible :</b> aucune réponse ne peut être présentée comme confirmée.' : ''}</span></div>`
+
+    let actions
+    if (req) {
+      const [sl, st] = D.EXP_STATUS[req.status]
+      actions = `<div class="req-line">${ico('forward')}<span>Demande <b>${req.ref}</b></span><span class="pill pill--${st}">${sl}</span><a class="link-blue" style="font-weight:500" href="collab-expertises.html?id=${req.ref}">Suivre la demande</a></div>`
+    } else if (c.cat === 1) {
+      actions = `<div class="rate" data-rate="${c.id}"><span>Cette réponse vous a-t-elle été utile ?</span><button class="btn btn--ghost btn--sm" data-vote="oui">Oui</button><button class="btn btn--ghost btn--sm" data-vote="non">Non</button></div>`
+    } else if (c.cat === 2) {
+      actions = `<button class="btn btn--ghost" data-escalate="${c.id}">${ico('expert')}Demander une validation à un expert</button>`
+    } else {
+      actions = `<button class="btn btn--primary" data-escalate="${c.id}">${ico('forward')}Transmettre la question à un expert</button>`
+    }
+
+    return `<article class="answer" aria-label="Réponse de l’assistant">
+      <div class="answer__status">
+        <span class="status s-${tone === 'warn' ? 'warn' : tone}">${ico(icon)}Catégorie ${c.cat} — ${lab}</span>
+        <div class="score"><div class="score__top"><span>Fiabilité estimée (simulée)</span><b>${c.score} %</b></div><div class="score__bar" role="img" aria-label="Fiabilité estimée ${c.score} %"><span style="width:${c.score}%;background:${color}"></span></div></div>
+      </div>
+      <div class="answer__body">
+        ${notice}
+        ${a.synthetic && c.cat !== 3 ? `<div class="sec"${dir}><h4>${ar ? 'الإجابة' : (c.cat === 2 ? 'Réponse provisoire' : 'Réponse synthétique')}</h4><p class="lead-answer">${esc(a.synthetic)}</p></div>` : ''}
+        <div class="sec"${dir}><h4>${ar ? 'التفاصيل والتحفظات' : (c.cat === 3 ? 'Ce que contient le corpus' : 'Éléments détaillés et réserves')}</h4><p class="muted-p">${esc(a.detailed)}${a.reservations ? ' ' + esc(a.reservations) : ''}</p></div>
+        <div class="sec"><h4>Références documentaires (${a.sources.length})</h4>
+          ${a.sources.length ? `<ol class="sources">${a.sources.map((s, i) => sourceItem(s, i, c.id)).join('')}</ol>` : '<p class="muted-p">Aucune source exploitable dans le corpus de démonstration.</p>'}
+        </div>
+      </div>
+      <div class="answer__foot">
+        <small>Base mise à jour le ${D.CORPUS_DATE} · Langue : ${ar ? 'arabe' : 'français'} · Score simulé : il ne mesure pas la fiabilité réelle d’un modèle d’IA</small>
+        ${actions}
+      </div>
+    </article>`
+  }
+
+  function show(c) {
+    current = c
+    renderList()
+    $('lang').textContent = c && c.lang === 'ar' ? 'arabe (العربية)' : 'français'
+    if (!c) {
+      $('thread-inner').innerHTML = `<div class="empty-chat">
+        <h2 class="h2">Comment puis-je vous aider ?</h2>
+        <p class="lead" style="margin:0 auto">Posez une question réglementaire, juridique ou fiscale. L’assistant répond à partir du corpus de démonstration et indique toujours ses sources et leur fiabilité.</p>
+        <ul>${['Quels textes encadrent la fiscalité des plus-values de cession de titres cotés ?', 'Quelles sont les obligations réglementaires applicables aux intermédiaires en Bourse ?', 'Quelle est la procédure interne applicable en cas de suspicion LAB/FT ?', 'Existe-t-il une consultation validée sur ce sujet ?'].map((x) => `<li><button type="button" data-example>${ico('arrow')}<span>${x}</span></button></li>`).join('')}</ul></div>`
+      return
+    }
+    history.replaceState(null, '', '?conv=' + c.id)
+    $('thread-inner').innerHTML = `<div class="msg-user"${isAr(c.q) ? ' dir="rtl" lang="ar" style="font-family:var(--arabic)"' : ''}>${esc(c.q)}<small>Amine Ben Salah · ${D.fmt(c.date)}</small></div>` + answerHtml(c)
+    $('thread').scrollTop = 0
+  }
+
+  // Réponse simulée à une nouvelle question (mots-clés, comme services/aiSimulator.ts)
+  function simulate(text) {
+    const t = text.toLowerCase()
+    const base = (id) => D.QUESTIONS.find((q) => q.id === id)
+    let from
+    if (isAr(text)) from = base('q-ar')
+    else if (/plus.?value/.test(t)) from = base('q-pv')
+    else if (/\bcea\b|compte [ée]pargne/.test(t)) from = base('q-cea-couple')
+    else if (/lab\b|lab\/ft|blanchiment|suspicion|soup[çc]on/.test(t)) from = base('q-labft')
+    else if (/interm[ée]diaire|devoir|obligation/.test(t)) from = base('q-fr-ar')
+    else if (/reporting|cmf|[ée]tats/.test(t)) from = base('q-cmf')
+    if (from) return { cat: from.cat, score: from.score, sensitive: from.sensitive, superseded: from.superseded, domain: from.domain, lang: isAr(text) ? 'ar' : 'fr', answer: from.answer }
+    if (/consultation valid[ée]e|existe-t-il/.test(t)) {
+      return { cat: 1, score: 81, domain: 'juridique', lang: 'fr', answer: {
+        synthetic: 'Oui : le prototype contient deux réponses d’experts validées et capitalisées (EXP-0131 et EXP-0127), ainsi que les nouveautés intégrées au corpus.',
+        detailed: 'Les réponses capitalisées sont réutilisables comme retour d’expérience documentaire. Consultez-les dans « Mes demandes d’expertise ».',
+        reservations: 'Contenus de démonstration.',
+        sources: D.REQUESTS.filter((r) => r.expert).map((r) => ({ ref: r.ref, title: D.QUESTIONS.find((q) => q.id === r.qid).q, passage: 'Réponse d’expert validée', excerpt: r.expert.final, date: null, lang: 'fr', auth: 'ai', textStatus: 'En vigueur', version: 'Réponse capitalisée' })) } }
+    }
+    return { cat: 3, score: 22, noSource: true, domain: 'juridique', lang: isAr(text) ? 'ar' : 'fr', answer: { synthetic: null, detailed: 'Le prototype ne dispose d’aucune source vérifiée pour cette question. Aucune réponse spéculative n’est proposée.', sources: [] } }
+  }
+
+  // ---------------------------------------------------------------- Événements
+  $('conv-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-conv]')
+    if (b) show(convs.find((c) => c.id === b.dataset.conv))
+  })
+  $('conv-search').addEventListener('input', renderList)
+  $('new-conv').addEventListener('click', () => { current = null; history.replaceState(null, '', location.pathname); show(null); $('q').focus() })
+  $('convs-toggle').addEventListener('click', (e) => {
+    const box = document.querySelector('.convs'), open = box.classList.toggle('is-collapsed') === false
+    e.currentTarget.setAttribute('aria-expanded', String(open))
+    e.currentTarget.firstChild.textContent = open ? 'Masquer (' : 'Afficher ('
+  })
+
+  const ask = (text) => {
+    text = text.trim()
+    if (!text) return $('q').focus()
+    const id = 'q-new-' + (convs.length + 1)
+    current = { id, date: '2026-10-26', q: text, pending: true }
+    $('lang').textContent = isAr(text) ? 'arabe (العربية)' : 'français'
+    $('thread-inner').innerHTML = `<div class="msg-user"${isAr(text) ? ' dir="rtl" lang="ar" style="font-family:var(--arabic)"' : ''}>${esc(text)}<small>Amine Ben Salah · à l’instant</small></div><div class="thinking" role="status">${ico('clock')}Analyse du corpus de démonstration…</div>`
+    $('q').value = ''
+    $('send').disabled = true
+    setTimeout(() => {
+      const c = { id, date: '2026-10-26', q: text, ...simulate(text) }
+      convs.unshift(c)
+      $('send').disabled = false
+      show(c)
+    }, 700)
+  }
+  $('ask').addEventListener('submit', (e) => { e.preventDefault(); ask($('q').value) })
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('q').value) } })
+
+  $('thread').addEventListener('click', (e) => {
+    const ex = e.target.closest('[data-example]')
+    if (ex) return ask(ex.textContent)
+    const vote = e.target.closest('[data-vote]')
+    if (vote) {
+      vote.closest('.rate').innerHTML = `${ico('check')}<span>Évaluation enregistrée : ${vote.dataset.vote === 'oui' ? 'utile' : 'pas utile'}. Merci.</span>`
+      return toast('Merci pour votre évaluation')
+    }
+    const s = e.target.closest('[data-src]')
+    if (s) return openSource(s)
+    const x = e.target.closest('[data-escalate]')
+    if (x) return openEscalate(convs.find((c) => c.id === x.dataset.escalate))
+  })
+
+  function openSource(btn) {
+    const [qid, i] = btn.dataset.src.split(':')
+    const s = convs.find((c) => c.id === qid).answer.sources[+i]
+    const n = D.NEWS.find((x) => x.id === s.newsId)
+    const auth = D.AUTH[s.auth]
+    $('src-title').textContent = `${s.ref} — ${s.title}`
+    $('src-body').innerHTML = `
+      ${s.titleOriginal ? `<p style="margin:0" dir="rtl" lang="ar" class="ar">${esc(s.titleOriginal)}</p>` : ''}
+      <div class="field"><span class="label">Passage utilisé — ${esc(s.passage)}</span>
+        <blockquote ${s.lang === 'ar' ? 'dir="rtl" lang="ar"' : ''}>${esc(s.excerpt)}</blockquote></div>
+      ${s.translation ? `<div class="field"><span class="label">Traduction indicative</span><p style="margin:0;color:var(--ink-2)">${esc(s.translation)}</p></div>` : ''}
+      <dl class="kv">
+        <dt>Référence</dt><dd>${esc(s.ref)}</dd>
+        <dt>Émetteur</dt><dd>${auth ? auth.name : '—'}</dd>
+        ${n ? `<dt>Type</dt><dd>${D.TYPES[n.type]}</dd><dt>Domaine</dt><dd>${D.DOMAINS[n.domain]}</dd>` : ''}
+        <dt>Date</dt><dd>${s.date ? D.fmt(s.date) : '—'}</dd>
+        <dt>Statut du texte</dt><dd>${s.textStatus !== 'En vigueur' ? `<span class="pill pill--risk">${s.textStatus}</span>` : `<span class="pill pill--ok">${s.textStatus}</span>`}</dd>
+        <dt>Version</dt><dd>${esc(s.version)}</dd>
+        <dt>Langue</dt><dd>${s.lang === 'ar' ? 'Arabe' : 'Français'}</dd>
+      </dl>
+      <div class="notice notice--demo">${ico('alert')}<span>Extrait fictif créé pour la démonstration. Ce n’est pas une citation d’un texte officiel.</span></div>
+      <div class="btn-row">
+        ${n ? `<a class="btn btn--ghost btn--sm" href="collab-actualite-detail.html?id=${n.id}">${ico('news')}Fiche du document</a>` : ''}
+        ${auth && auth.url ? `<a class="btn btn--quiet btn--sm" href="${auth.url}" target="_blank" rel="noopener">${ico('ext')}Site de l’autorité</a>` : ''}
+      </div>`
+    openModal('src-drawer')
+  }
+
+  let escConv = null
+  function fillExperts() {
+    const d = $('esc-domain').value
+    $('esc-expert').innerHTML = '<option value="">Sélectionner un expert…</option>' + D.EXPERTS.filter((x) => x.domain === d).map((x) =>
+      x.status === 'actif' ? `<option value="${x.id}">${x.name} — expert ${x.domain}</option>` : `<option value="${x.id}" disabled>${x.name} — compte en attente (non sélectionnable)</option>`).join('')
+  }
+  $('esc-domain').addEventListener('change', () => { fillExperts(); $('esc-expert-err').hidden = true })
+  function openEscalate(c) {
+    escConv = c
+    $('esc-q').textContent = c.q
+    $('esc-a').textContent = c.answer.synthetic ? `${c.answer.synthetic} (fiabilité simulée ${c.score} %)` : `Aucune réponse fiable fournie (fiabilité simulée ${c.score} %).`
+    $('esc-s').innerHTML = c.answer.sources.length ? c.answer.sources.map((s) => `${esc(s.ref)} — ${esc(s.passage)}`).join('<br>') : 'Aucune source exploitable.'
+    const domain = c.domain === 'fiscalite' ? 'fiscal' : 'juridique'
+    const motif = c.superseded ? 'Texte abrogé ou remplacé' : c.sensitive ? 'Sujet sensible' : c.noSource ? 'Absence de source exploitable' : c.cat === 3 ? 'Score de fiabilité insuffisant' : 'Validation humaine recommandée'
+    // valeurs préremplies = valeurs par défaut (une fermeture sans modification ne déclenche pas d'avertissement)
+    ;[...$('esc-domain').options].forEach((o) => (o.defaultSelected = o.value === domain))
+    $('esc-domain').value = domain
+    ;[...$('esc-motif').options].forEach((o) => (o.defaultSelected = o.value === motif))
+    $('esc-motif').value = motif
+    fillExperts()
+    $('esc-expert-err').hidden = true
+    $('esc-title').textContent = c.cat === 2 ? 'Demander une validation à un expert' : 'Transmettre la question à un expert'
+    openModal('m-escalate')
+  }
+  $('esc-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const ex = D.EXPERTS.find((x) => x.id === $('esc-expert').value)
+    if (!ex) {
+      $('esc-expert-err').hidden = false
+      $('esc-expert-err').innerHTML = `${ico('alert')}Sélectionnez un expert actif.`
+      $('esc-expert').setAttribute('aria-invalid', 'true')
+      return $('esc-expert').focus()
+    }
+    $('esc-expert').setAttribute('aria-invalid', 'false')
+    const ref = D.nextRef()
+    D.addRequest({ ref, qid: escConv.id, question: escConv.q, domain: $('esc-domain').value, score: escConv.score, motif: $('esc-motif').value, expertId: ex.id,
+      comment: $('esc-comment').value.trim(), status: 'en_attente_comite', created: 'Aujourd’hui', answer: escConv.answer.synthetic, sources: escConv.answer.sources.map((s) => s.ref) })
+    closeModal($('m-escalate'))
+    toast(`Demande ${ref} envoyée — en attente de validation du comité`)
+    show(escConv)
+  })
+
+  // Démarrage : ?conv=… ou conversation la plus récente
+  const params = new URLSearchParams(location.search)
+  if (params.get('q')) { show(null); ask(params.get('q')) }
+  else if (params.has('nouvelle')) { show(null); $('q').focus() }
+  else show(convs.find((c) => c.id === params.get('conv')) || convs[0])
+})()
+</script>
+</body>
+</html>

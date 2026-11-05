@@ -4,22 +4,22 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amen-green disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amen-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-amen-green text-white hover:bg-amen-green-light shadow-soft',
+        default: 'bg-amen-green text-white hover:bg-amen-green-hover',
         navy: 'bg-amen-navy text-white hover:bg-amen-deep',
-        secondary: 'bg-white text-amen-navy border border-amen-border hover:bg-slate-50',
-        outline: 'border border-amen-navy/20 text-amen-navy hover:bg-amen-navy/5',
-        ghost: 'hover:bg-amen-navy/5 text-amen-text',
-        danger: 'bg-amen-danger text-white hover:bg-red-700',
-        warn: 'bg-amen-warn text-white hover:bg-amber-700',
+        secondary: 'border border-amen-border bg-amen-surface text-amen-navy hover:border-[#CFC8BA] hover:bg-white',
+        outline: 'border border-amen-border bg-white text-amen-navy hover:border-[#CFC8BA] hover:bg-amen-surface',
+        ghost: 'text-amen-text-2 hover:bg-amen-bg hover:text-amen-text',
+        danger: 'border border-[#E8C4BF] bg-white text-amen-danger hover:bg-amen-danger-50',
+        warn: 'bg-amen-warn text-white hover:bg-[#7A4F0E]',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-11 rounded-md px-6',
+        default: 'h-10 px-4',
+        sm: 'h-8 px-3 text-xs',
+        lg: 'h-11 px-6',
         icon: 'h-9 w-9',
       },
     },

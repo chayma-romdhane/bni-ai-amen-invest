@@ -6,3 +6,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Vidéos de démo (volumineuses, non versionnées)
+*.mp4

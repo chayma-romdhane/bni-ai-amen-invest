@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Historique de mes questions · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 16px 22px; border-bottom: 1px solid var(--line-soft); }
+  .toolbar .search { flex: 1 1 260px; max-width: 360px; background: var(--surface); }
+  .toolbar .select { width: auto; height: 38px; font-size: 13px; }
+  .data .q { max-width: 420px; }
+  .data .q b { font-weight: 500; color: var(--ink); display: block; line-height: 1.4; }
+  .mini { display: grid; gap: 4px; min-width: 96px; }
+  .mini .score__bar { height: 4px; }
+  .count-line { padding: 12px 22px; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--line-soft); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .sort-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  .sort-btn .i { width: 12px; height: 12px; }
+  @media (max-width: 860px) { .toolbar { padding: 14px 16px; } .toolbar .select { flex: 1 1 140px; } .count-line { padding: 10px 16px; } }
+</style>
+</head>
+<body data-role="collaborateur" data-page="historique">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Recherche réglementaire</span>
+          <h1 class="h1">Historique de mes questions</h1>
+          <p class="lead">Retrouvez vos questions à l’assistant, leur niveau de fiabilité et le suivi des demandes transmises aux experts.</p>
+        </div>
+        <a class="btn btn--primary" href="collab-assistant.html?nouvelle=1" id="new-q"><svg class="i"><use href="#i-plus"/></svg>Nouvelle question</a>
+      </section>
+
+      <section class="panel" aria-labelledby="list-title">
+        <h2 class="sr-only" id="list-title">Questions</h2>
+        <div class="toolbar">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Rechercher une question…" aria-label="Rechercher une question" /></label>
+          <select class="select" id="f-domain" aria-label="Filtrer par domaine"><option value="">Tous les domaines</option></select>
+          <select class="select" id="f-cat" aria-label="Filtrer par catégorie">
+            <option value="">Toutes les catégories</option><option value="1">Réponse confirmée</option><option value="2">Validation nécessaire</option><option value="3">À soumettre à un expert</option>
+          </select>
+          <select class="select" id="f-status" aria-label="Filtrer par statut">
+            <option value="">Tous les statuts</option><option value="none">Sans demande d’expertise</option><option value="open">Expertise en cours</option><option value="done">Réponse d’expert reçue</option>
+          </select>
+          <select class="select" id="f-sort" aria-label="Trier">
+            <option value="date-desc">Plus récentes d’abord</option><option value="date-asc">Plus anciennes d’abord</option><option value="score-desc">Fiabilité décroissante</option><option value="score-asc">Fiabilité croissante</option>
+          </select>
+        </div>
+        <div class="count-line"><span id="count" role="status"></span><button class="textlink link-blue" id="reset" style="background:none;border:0;cursor:pointer;font-weight:500;font-size:12.5px" hidden>Effacer les filtres</button></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Date</th><th>Question</th><th>Domaine</th><th>Fiabilité</th><th>Catégorie</th><th>Expert</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune question ne correspond</p><p style="margin:0">Modifiez la recherche ou les filtres.</p></div>
+      </section>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — questions, scores et demandes fictifs. Les scores de fiabilité sont simulés.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script>
+(function () {
+  const D = window.BNI_DATA, { ico } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const used = [...new Set(D.QUESTIONS.map((q) => q.domain))]
+  $('f-domain').innerHTML += used.map((d) => `<option value="${d}">${D.DOMAINS[d]}</option>`).join('')
+
+  const reqOf = (q) => D.sessionRequests().find((r) => r.qid === q.id) || D.REQUESTS.find((r) => r.ref === q.request)
+  const rows = D.QUESTIONS.map((q) => {
+    const r = reqOf(q)
+    return { ...q, req: r, expert: r ? D.EXPERTS.find((x) => x.id === r.expertId) : null,
+      group: !r ? 'none' : r.status === 'reponse_apportee' ? 'done' : 'open' }
+  })
+
+  function render() {
+    const t = $('f-text').value.trim().toLowerCase(), d = $('f-domain').value, c = $('f-cat').value, s = $('f-status').value
+    const [key, dir] = $('f-sort').value.split('-')
+    const list = rows.filter((r) => (!t || r.q.toLowerCase().includes(t)) && (!d || r.domain === d) && (!c || r.cat === +c) && (!s || r.group === s))
+      .sort((a, b) => (key === 'date' ? a.date.localeCompare(b.date) : a.score - b.score) * (dir === 'asc' ? 1 : -1))
+    $('rows').innerHTML = list.map((r) => {
+      const [lab, tone, icon] = D.CAT[r.cat]
+      const color = { ok: 'var(--ok)', warn: 'var(--warn)', risk: 'var(--risk)' }[tone]
+      const st = r.req ? D.EXP_STATUS[r.req.status] : null
+      const ar = /[؀-ۿ]/.test(r.q)
+      return `<tr>
+        <td class="muted nowrap">${D.fmt(r.date)}</td>
+        <td class="q"><b ${ar ? 'dir="rtl" lang="ar" class="ar"' : ''}>${esc(r.q)}</b></td>
+        <td class="muted nowrap">${D.DOMAINS[r.domain]}</td>
+        <td><div class="mini"><span class="small" style="color:var(--ink)">${r.score} %</span><div class="score__bar"><span style="width:${r.score}%;background:${color}"></span></div></div></td>
+        <td><span class="status s-${tone}">${ico(icon)}${lab}</span></td>
+        <td class="nowrap">${r.expert ? r.expert.name : '<span class="muted">—</span>'}</td>
+        <td>${st ? `<a href="collab-expertises.html?id=${r.req.ref}" class="pill pill--${st[1]}" title="Demande ${r.req.ref}">${st[0]}</a><span class="sub">${r.req.ref}</span>` : '<span class="muted small">Pas de demande</span>'}</td>
+        <td class="nowrap"><a class="btn btn--ghost btn--sm" href="collab-assistant.html?conv=${r.id}">Voir la conversation</a></td>
+      </tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+    $('count').textContent = `${list.length} question${list.length > 1 ? 's' : ''} sur ${rows.length}`
+    $('reset').hidden = !(t || d || c || s)
+  }
+  ;['f-text', 'f-domain', 'f-cat', 'f-status', 'f-sort'].forEach((id) => $(id).addEventListener('input', render))
+  $('reset').addEventListener('click', () => { ['f-text', 'f-domain', 'f-cat', 'f-status'].forEach((id) => ($(id).value = '')); render() })
+  render()
+})()
+</script>
+</body>
+</html>

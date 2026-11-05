@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maquettes BNI-AI · sommaire et charte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px 64px; }
+  .masthead { background: var(--surface); border-bottom: 1px solid var(--line); margin-bottom: 36px; }
+  .masthead .wrap { padding-top: 28px; padding-bottom: 28px; display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .masthead .logo { width: 170px; aspect-ratio: 1844 / 485; overflow: hidden; flex: none; }
+  .masthead .logo img { display: block; width: 105.26%; max-width: none; margin: -5.26% 0 0 -2.6%; }
+  .masthead .sep { width: 1px; align-self: stretch; background: var(--line); }
+  section { margin-top: 44px; }
+  section > .h2 { margin-bottom: 6px; }
+  section > .lead { margin-bottom: 18px; }
+  .lots { display: grid; gap: 0; }
+  .lot { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 18px; padding: 16px 22px; align-items: baseline; }
+  .lot + .lot { border-top: 1px solid var(--line-soft); }
+  .lot .n { font-family: var(--serif); font-size: 22px; color: var(--navy); }
+  .lot b { font-weight: 500; }
+  .lot ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); }
+  .lot ul a { color: var(--blue); font-weight: 500; }
+  .lot ul a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .sw { padding: 14px 16px; border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+  .sw i { display: block; height: 44px; border-radius: 6px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .sw b { display: block; font-weight: 500; font-size: 13px; }
+  .sw code { font-size: 12px; color: var(--ink-3); }
+  .sw span { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .type-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; padding: 16px 22px; align-items: baseline; }
+  .type-row + .type-row { border-top: 1px solid var(--line-soft); }
+  .type-row small { color: var(--ink-3); font-size: 12px; }
+  .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .demo-cell { padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+  .demo-cell + .demo-cell { border-left: 1px solid var(--line-soft); }
+  .demo-grid + .demo-grid { border-top: 1px solid var(--line-soft); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .principles { margin: 0; padding: 0 22px; list-style: none; }
+  .principles li { padding: 14px 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
+  .principles li + li { border-top: 1px solid var(--line-soft); }
+  .principles b { font-weight: 500; color: var(--navy); }
+  .principles span { color: var(--ink-2); }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px 48px; }
+    .lot, .type-row, .principles li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .demo-grid { grid-template-columns: minmax(0, 1fr); }
+    .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .demo-cell + .demo-cell { border-left: 0; border-top: 1px solid var(--line-soft); }
+    .masthead .sep { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <span class="logo"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></span>
+    <span class="sep" aria-hidden="true"></span>
+    <div>
+      <span class="overline">Maquettes de conception · octobre 2026</span>
+      <h1 class="h1" style="margin-top:4px">BNI-AI — Bibliothèque normative intelligente</h1>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="notice notice--demo"><svg class="i"><use href="#i-alert"/></svg><span>Maquettes statiques de conception. Toutes les personnes, références, scores et dossiers sont fictifs. Couleurs estimées à partir du site ameninvest.com et du logo : références de travail, pas une charte officielle certifiée.</span></div>
+
+  <!-- Sommaire -->
+  <section>
+    <h2 class="h2">Sommaire des maquettes</h2>
+    <p class="lead">Livrées par lots, chacun validé avant le suivant.</p>
+    <div class="panel lots">
+      <div class="lot"><span class="n">0</span><div><b>Socle commun et tableau de bord collaborateur</b><ul><li><a href="collab-tableau-de-bord.html">Tableau de bord collaborateur</a></li><li><a href="tableau-de-bord-collaborateur.html">Référence visuelle initiale</a></li><li><a href="#charte">Charte et composants</a></li></ul></div><span class="pill pill--ok">Validé</span></div>
+      <div class="lot"><span class="n">1</span><div><b>Authentification et comptes</b><ul><li><a href="connexion.html">Connexion</a></li><li><a href="inscription.html">Inscription employé</a></li><li><a href="inscription.html#expert">Inscription expert</a></li><li><a href="inscription.html#confirmation">Confirmation expert</a></li><li><a href="profil.html?role=collaborateur">Profil et paramètres</a></li><li><a href="profil.html?role=expert_fiscal">Profil et spécialité (expert)</a></li></ul></div><span class="pill pill--ok">Validé</span></div>
+      <div class="lot"><span class="n">2</span><div><b>Collaborateur — recherche et suivi</b><ul><li><a href="collab-assistant.html?conv=q-pv">Assistant · réponse confirmée</a></li><li><a href="collab-assistant.html?conv=q-cea-consult">Validation nécessaire (texte remplacé)</a></li><li><a href="collab-assistant.html?conv=q-kyc">À soumettre à un expert (sans source)</a></li><li><a href="collab-assistant.html?conv=q-ar">Question en arabe</a></li><li><a href="collab-assistant.html?conv=q-fr-ar">Source originale en arabe</a></li><li><a href="collab-historique.html">Historique</a></li><li><a href="collab-actualites.html">Actualités</a></li><li><a href="collab-actualite-detail.html?id=nov-1">Détail d’actualité</a></li><li><a href="collab-expertises.html">Mes demandes d’expertise</a></li></ul></div><span class="pill pill--warn">Vérification incomplète</span></div>
+      <div class="lot"><span class="n">3</span><div><b>Comité des risques</b><ul><li><a href="comite-tableau-de-bord.html">Tableau de bord</a></li><li><a href="comite-veille.html">Veille</a></li><li><a href="comite-nouveautes.html?id=nov-3">Nouveautés à valider et comparaison</a></li><li><a href="comite-base-documentaire.html">Base documentaire</a></li><li><a href="comite-ajout-document.html">Ajout de document</a></li><li><a href="comite-expertises.html">Demandes d’expertise</a></li><li><a href="comite-comptes-experts.html">Comptes experts</a></li><li><a href="comite-experts.html">Experts</a></li><li><a href="comite-decisions.html">Décisions</a></li><li><a href="comite-audit.html">Journal d’audit</a></li></ul></div><span class="pill pill--info">En revue</span></div>
+      <div class="lot"><span class="n">4</span><div><b>Expert juridique et fiscal</b><ul><li><a href="expert-tableau-de-bord.html?role=expert_juridique">Tableau de bord (juridique)</a></li><li><a href="expert-tableau-de-bord.html?role=expert_fiscal">Tableau de bord (fiscal)</a></li><li><a href="expert-questions.html?role=expert_juridique">File des questions</a></li><li><a href="expert-question.html?ref=EXP-0140&amp;role=expert_juridique">Détail en 3 zones</a></li><li><a href="expert-historique.html?role=expert_juridique">Historique</a></li><li><a href="expert-parametres-fiscaux.html?role=expert_fiscal">Paramètres fiscaux</a></li></ul></div><span class="pill pill--info">En revue</span></div>
+      <div class="lot"><span class="n">5</span><div><b>Lettres patrimoniales</b><ul><li><a href="lettres.html">Tableau des lettres (collaborateur)</a></li><li><a href="lettres.html?role=comite">Tableau des lettres (comité)</a></li><li><a href="lettre-assistant.html">Assistant de création</a></li><li><a href="lettre-apercu.html?id=let-1">Aperçu d’une lettre validée</a></li><li><a href="lettre-apercu.html?id=let-4&amp;role=comite">Validation par le comité</a></li></ul></div><span class="pill pill--info">En revue</span></div>
+      <div class="lot"><span class="n">6</span><div><b>Conseil patrimonial et fiscal</b><ul><li><a href="conseil-dossiers.html">Dossiers et historique</a></li><li><a href="conseil-dossier.html">Parcours en 7 étapes</a></li><li><a href="conseil-dossier.html?id=cli-2">Dossier en préparation</a></li><li><a href="conseil-declaration.html">Déclaration annuelle</a></li><li><a href="conseil-fortune.html">Impôt sur la fortune</a></li><li><a href="conseil-cea.html">Simulateur CEA</a></li><li><a href="conseil-rapport.html?id=cli-3">Rapport final validé</a></li><li><a href="conseil-rapport.html?id=cli-1&amp;role=expert_fiscal">Validation par l’expert fiscal</a></li></ul></div><span class="pill pill--info">En revue</span></div>
+    </div>
+  </section>
+
+  <!-- Charte -->
+  <section id="charte">
+    <h2 class="h2">Palette</h2>
+    <p class="lead">Le vert reste rare : action principale, élément actif, nouveauté. Les couleurs d’état sont toujours accompagnées d’une icône et d’un libellé.</p>
+    <div class="panel swatches" style="overflow:hidden">
+      <div class="sw"><i style="background:#012958"></i><b>Marine</b><code>#012958</code><span>Principal · barre latérale, titres</span></div>
+      <div class="sw"><i style="background:#1E3B89"></i><b>Bleu logo</b><code>#1E3B89</code><span>Secondaire · liens, focus, module Conseil</span></div>
+      <div class="sw"><i style="background:#15771F"></i><b>Vert action</b><code>#15771F</code><span>Boutons principaux, textes verts</span></div>
+      <div class="sw"><i style="background:#229538"></i><b>Vert logo</b><code>#229538</code><span>Accent non textuel uniquement</span></div>
+      <div class="sw"><i style="background:#F6F4EF"></i><b>Papier</b><code>#F6F4EF</code><span>Fond de page</span></div>
+      <div class="sw"><i style="background:#17212E"></i><b>Encre</b><code>#17212E</code><span>Texte · secondaire #4F5967</span></div>
+      <div class="sw"><i style="background:#B7791F"></i><b>Validation nécessaire</b><code>#B7791F</code><span>Catégorie 2, attentes</span></div>
+      <div class="sw"><i style="background:#B42318"></i><b>Expert requis</b><code>#B42318</code><span>Catégorie 3, refus</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h2">Typographie</h2>
+    <p class="lead">Source Serif 4 pour les titres et les chiffres clés ; IBM Plex Sans pour l’interface, avec chiffres tabulaires ; IBM Plex Sans Arabic pour les contenus en arabe.</p>
+    <div class="panel">
+      <div class="type-row"><small>Titre de page · Serif 34</small><span class="h1">Bonjour Amine,</span></div>
+      <div class="type-row"><small>Titre de section · Serif 20</small><span class="h2">Actualités récentes</span></div>
+      <div class="type-row"><small>Chiffre clé · Serif 30</small><span class="kpi__value" style="margin:0">1 284 500,000 <small>TND</small></span></div>
+      <div class="type-row"><small>Texte courant · Plex 14</small><span>Précise la périodicité et le format des états à transmettre au régulateur.</span></div>
+      <div class="type-row"><small>Arabe · Plex Arabic</small><span lang="ar" dir="rtl" style="font-size:16px">منشور توضيحي — واجبات الوسطاء في البورصة</span></div>
+      <div class="type-row"><small>Surtitre · Plex 12 capitales</small><span class="overline">Lundi 26 octobre 2026</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h2">Composants</h2>
+    <p class="lead">Réutilisés sur toutes les maquettes ; ils deviendront les composants React.</p>
+    <div class="panel">
+      <div class="demo-grid">
+        <div class="demo-cell">
+          <span class="eyebrow">Boutons</span>
+          <div class="row">
+            <button class="btn btn--primary" data-toast="Action principale (démonstration)">Envoyer la demande</button>
+            <button class="btn btn--ghost">Enregistrer le brouillon</button>
+            <button class="btn btn--quiet">Annuler</button>
+          </div>
+          <div class="row">
+            <button class="btn btn--navy btn--sm">Valider et intégrer</button>
+            <button class="btn btn--danger btn--sm">Refuser</button>
+            <button class="btn btn--ghost btn--sm" disabled>Indisponible</button>
+          </div>
+        </div>
+        <div class="demo-cell">
+          <span class="eyebrow">Statuts</span>
+          <div class="row">
+            <span class="pill pill--ok">Validé</span>
+            <span class="pill pill--warn">En attente de validation du comité</span>
+            <span class="pill pill--risk">Refusé</span>
+            <span class="pill pill--info">Assignée</span>
+            <span class="pill pill--neutral">Brouillon</span>
+          </div>
+          <div class="row">
+            <span class="status s-ok"><svg class="i"><use href="#i-check"/></svg>Réponse confirmée</span>
+            <span class="status s-warn"><svg class="i"><use href="#i-alert"/></svg>Validation nécessaire</span>
+            <span class="status s-risk"><svg class="i"><use href="#i-forward"/></svg>À soumettre à un expert</span>
+            <span class="demo-tag">Document fictif</span>
+          </div>
+        </div>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-cell">
+          <span class="eyebrow">Score de fiabilité (simulé)</span>
+          <div class="score"><div class="score__top"><span>Fiabilité estimée</span><b>92 %</b></div><div class="score__bar"><span style="width:92%;background:var(--ok)"></span></div></div>
+          <div class="score"><div class="score__top"><span>Fiabilité estimée</span><b>64 %</b></div><div class="score__bar"><span style="width:64%;background:var(--warn)"></span></div></div>
+          <div class="score"><div class="score__top"><span>Fiabilité estimée</span><b>38 %</b></div><div class="score__bar"><span style="width:38%;background:var(--risk)"></span></div></div>
+        </div>
+        <div class="demo-cell">
+          <span class="eyebrow">Messages</span>
+          <div class="notice notice--ok"><svg class="i"><use href="#i-check"/></svg><span>Réponse confirmée selon les sources disponibles.</span></div>
+          <div class="notice notice--warn"><svg class="i"><use href="#i-alert"/></svg><span>Réponse provisoire : une validation humaine est recommandée.</span></div>
+          <div class="notice notice--risk"><svg class="i"><use href="#i-forward"/></svg><span>Les sources disponibles ne permettent pas de fournir une réponse suffisamment fiable.</span></div>
+        </div>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-cell">
+          <span class="eyebrow">Champs</span>
+          <div class="field"><label for="d1">Adresse e-mail professionnelle</label><input class="input" id="d1" placeholder="prenom.nom@ameninvest.com.tn" /></div>
+          <div class="field"><label for="d2">Domaine</label><select class="select" id="d2"><option>Juridique</option><option>Fiscal</option></select></div>
+          <div class="field"><label for="d3">Matricule</label><input class="input" id="d3" value="AI-9999" aria-invalid="true" /><span class="error"><svg class="i" style="width:14px;height:14px"><use href="#i-alert"/></svg>Matricule absent de la liste des employés autorisés (démo).</span></div>
+        </div>
+        <div class="demo-cell">
+          <span class="eyebrow">Navigation et étapes</span>
+          <div class="tabs" role="tablist" style="padding:0;margin:0"><button role="tab" aria-selected="true">Tout</button><button role="tab" aria-selected="false">Questions</button><button role="tab" aria-selected="false">Réponses reçues</button></div>
+          <div class="row"><div class="seg"><button aria-pressed="true">Cartes</button><button aria-pressed="false">Liste</button></div><div class="chips"><button aria-pressed="true">Tous les domaines</button><button aria-pressed="false">Fiscalité</button></div></div>
+          <ol class="stepper"><li class="is-done">Paramètres</li><li class="is-current">Contenu</li><li>Brouillon</li><li>Édition</li><li>Validation</li></ol>
+          <div class="row"><button class="btn btn--ghost btn--sm" data-open="m-demo">Ouvrir une modale</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h2">Principes</h2>
+    <div class="panel"><ul class="principles">
+      <li><b>Pas de grilles de cartes identiques</b><span>Listes éditoriales, tableaux et bandeaux d’indicateurs séparés par de fins filets.</span></li>
+      <li><b>Couleur porteuse de sens</b><span>Vert = action ou nouveauté ; ambre et rouge = états, jamais décoratifs ; bleu logo = module Conseil et liens.</span></li>
+      <li><b>Mouvement discret</b><span>Transitions de 150 ms (survol, mise au point, menus). Aucune animation d’entrée ou de compteur ; tout est désactivé si l’utilisateur demande moins d’animations.</span></li>
+      <li><b>Transparence du prototype</b><span>Mention « fictif » sur chaque contenu simulé ; les liens officiels mènent aux sites des autorités, jamais présentés comme la source des documents fictifs.</span></li>
+      <li><b>Accessibilité</b><span>Contrastes AA, focus visible, statuts lisibles sans la couleur, navigation au clavier, arabe en sens droite-à-gauche.</span></li>
+    </ul></div>
+  </section>
+</div>
+
+<div class="overlay" id="m-demo" hidden role="dialog" aria-modal="true" aria-labelledby="m-demo-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="m-demo-t">Confirmer l’intégration</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">Le document sera intégré à la base documentaire du prototype et publié dans les actualités internes.</p><div class="field"><label for="m-demo-c">Commentaire de décision (facultatif)</label><textarea class="textarea" id="m-demo-c" rows="3" placeholder="Ex. : texte vérifié, impact limité aux procédures internes."></textarea><span class="hint">Exemple de champ : une saisie non enregistrée n’est jamais perdue sans confirmation.</span></div></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--primary" data-submit data-toast="Document validé et intégré (démonstration)">Confirmer l’intégration</button></div>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+</body>
+</html>

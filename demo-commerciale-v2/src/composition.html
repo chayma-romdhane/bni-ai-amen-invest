@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>BNI-AI — composition vidéo v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<style>
+  /* Composition déterministe : render(t) fixe l'état de chaque élément ; aucune animation CSS.
+     Version 2 : la journée d'Amine (personnage fictif) et les agents IA (simulés) du prototype. */
+  :root { --navy: #012958; --navy-deep: #001a3d; --blue: #1E3B89; --green: #15771F; --green-logo: #229538; --mint: #8fd49a; --mist: #9FB4E0; --pale: #C9D5EC; --paper: #F7F5F0; --amber: #e0a53a;
+    --serif: 'Source Serif 4', Georgia, serif; --sans: 'IBM Plex Sans', 'Segoe UI', sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--sans); color: #fff;
+    background: radial-gradient(120% 90% at 70% 10%, #0b3a78 0%, var(--navy) 45%, var(--navy-deep) 100%); }
+  #grid { position: absolute; inset: 0; opacity: .06; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  /* Écran du prototype dans une fenêtre flottante */
+  .vp { position: absolute; left: 258px; top: 138px; width: 1404px; height: 790px; border-radius: 14px; overflow: hidden; background: #fff;
+    box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .win { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .win img { position: absolute; inset: 0; width: 1920px; height: 1080px; opacity: 0; }
+  .ov { position: absolute; inset: 0; pointer-events: none; }
+  .hl { position: absolute; border-radius: 10px; box-shadow: 0 0 0 3px var(--green-logo), 0 0 0 3000px rgba(1, 26, 61, .38); opacity: 0; }
+  .hl.warn { box-shadow: 0 0 0 3px #d9822b, 0 0 0 3000px rgba(1, 26, 61, .38); }
+  .lbl { position: absolute; background: var(--navy); color: #fff; font: 500 22px/1 var(--sans); padding: 11px 16px 12px; border-radius: 8px; white-space: nowrap; opacity: 0;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
+  .cursor { position: absolute; width: 30px; height: 40px; opacity: 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); }
+  .ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid var(--green-logo); opacity: 0; }
+  /* Titre de scène : horloge de la journée d'Amine, puis titre */
+  .kicker { position: absolute; left: 258px; top: 48px; }
+  .kicker small { display: flex; align-items: center; gap: 14px; font: 600 16px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+  .clock { font: 600 20px/1 var(--sans); letter-spacing: .04em; font-variant-numeric: tabular-nums; color: #fff; border: 1.5px solid var(--mint); border-radius: 7px; padding: 6px 10px 7px; }
+  .kicker strong { display: block; margin-top: 12px; font: 500 36px/1.1 var(--serif); color: #fff; }
+  /* Agent en action (simulé) ou humain qui valide, en bas à gauche de la fenêtre */
+  .agent { position: absolute; left: 18px; bottom: 18px; display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; border-radius: 12px; opacity: 0;
+    background: rgba(1, 26, 61, .94); color: #fff; font: 500 21px/1 var(--sans); box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .6); white-space: nowrap; }
+  .agent .ic { width: 42px; height: 42px; border-radius: 9px; background: var(--green); display: grid; place-items: center; }
+  .agent .ic svg { width: 26px; height: 26px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .agent b { font-weight: 600; }
+  .agent .st { color: var(--mint); }
+  .agent .dots { display: inline-flex; gap: 5px; margin-left: 2px; }
+  .agent .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+  .agent .sim { font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #f0c977; border: 1px solid rgba(224, 165, 58, .6); border-radius: 4px; padding: 4px 6px; }
+  .agent.is-human { background: #fff; color: var(--navy); }
+  .agent.is-human .ic { background: var(--navy); }
+  .agent.is-human .st { color: var(--green); }
+  .agent.is-human .dots, .agent.is-human .sim { display: none; }
+  #badge { position: absolute; right: 258px; top: 64px; font: 500 17px/1 var(--sans); color: var(--pale); border: 1px solid rgba(201, 213, 236, .35); border-radius: 30px; padding: 10px 18px; opacity: 0; }
+  #badge i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin-right: 10px; vertical-align: 1px; }
+  #sub { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); max-width: 1500px; text-align: center; font: 500 29px/1.3 var(--sans); color: #fff;
+    background: rgba(0, 16, 40, .82); padding: 9px 24px 11px; border-radius: 10px; opacity: 0; }
+  #sub .who { display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; font: 600 16px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--mint); vertical-align: 2px; }
+  #sub .who svg { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); }
+  #veil { position: absolute; inset: 0; background: #000; opacity: 0; }
+  /* Scènes « citation » d'Amine : grande horloge, phrase, carte du personnage */
+  /* Amine en personnage dessiné (SVG), à gauche ; horloge et bulle de parole à droite */
+  .amine { position: absolute; left: 130px; top: 330px; width: 640px; height: 720px; opacity: 0; }
+  .amine svg { width: 640px; height: 720px; display: block; overflow: visible; }
+  .bigclock { position: absolute; left: 900px; top: 150px; font: 600 150px/1 var(--serif); font-variant-numeric: tabular-nums; letter-spacing: .01em; opacity: 0; }
+  .bigclock .colon { display: inline-block; margin: 0 .02em; }
+  .qtext { position: absolute; left: 880px; right: 120px; top: 380px; padding: 38px 46px 42px; border-radius: 30px; background: #fff; color: var(--navy); font: 500 50px/1.25 var(--serif);
+    box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .6); transform-origin: 0 70%; opacity: 0; }
+  .qtext::before { content: ''; position: absolute; left: -34px; top: 150px; border: 22px solid transparent; border-right: 26px solid #fff; border-left: 0; }
+  .qtext .line { display: block; }
+  .qtext .line.accent { color: var(--green); }
+  .qtext span span { display: inline-block; opacity: 0; }
+  .persona { position: absolute; left: 900px; top: 860px; display: flex; align-items: center; gap: 18px; opacity: 0; }
+  .persona .av { width: 70px; height: 70px; border-radius: 50%; background: var(--blue); border: 2px solid var(--mint); overflow: hidden; }
+  .persona .av svg { width: 100%; height: 100%; display: block; }
+  .persona b { display: block; font: 600 26px/1.2 var(--sans); }
+  .persona span { display: block; margin-top: 4px; font: 400 19px/1.3 var(--sans); color: var(--pale); }
+  .persona em { display: block; margin-top: 6px; font: 600 13px/1 var(--sans); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+  /* Constat : fiches dispersées */
+  .card { position: absolute; left: 0; top: 0; width: 380px; padding: 22px 24px 24px; background: #fff; color: #1b2433; border-radius: 12px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6); transform-origin: 50% 50%; }
+  .card .t { font: 600 13px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); }
+  .card .t em { font-style: normal; color: #8a93a3; margin-left: 8px; letter-spacing: .04em; }
+  .card h4 { margin-top: 12px; font: 500 23px/1.25 var(--serif); color: var(--navy); }
+  .card .l { margin-top: 14px; height: 8px; border-radius: 4px; background: #e8ebf0; }
+  .card .l + .l { margin-top: 8px; width: 78%; }
+  .card .tag { position: absolute; right: 16px; bottom: 16px; font: 500 11px/1 var(--sans); color: #8a93a3; border: 1px solid #dde1e7; border-radius: 4px; padding: 4px 6px; }
+  .statements { position: absolute; left: 150px; top: 330px; width: 640px; }
+  .statements p { font: 500 50px/1.2 var(--serif); opacity: 0; margin-bottom: 26px; }
+  .statements small { display: flex; align-items: center; gap: 14px; font: 600 16px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); margin-bottom: 34px; opacity: 0; }
+  .brand { position: absolute; left: 0; right: 0; top: 330px; text-align: center; opacity: 0; }
+  .brand img { height: 66px; }
+  .brand h1 { margin-top: 34px; font: 600 150px/1 var(--serif); letter-spacing: -.01em; }
+  .brand p { margin-top: 22px; font: 400 36px/1.2 var(--sans); color: var(--pale); letter-spacing: .02em; }
+  /* Agents du chatbot : spécialistes, juge, génération de documents */
+  .team svg.links { position: absolute; inset: 0; }
+  .team svg.links path { fill: none; stroke: rgba(143, 212, 154, .8); stroke-width: 2; stroke-dasharray: 6 8; }
+  .team svg.links circle { fill: var(--mint); }
+  .chat { position: absolute; left: 150px; top: 250px; width: 440px; height: 560px; border-radius: 16px; background: #fff; color: var(--navy); opacity: 0; overflow: hidden;
+    box-shadow: 0 30px 60px -26px rgba(0, 0, 0, .6); }
+  .chat header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; background: var(--navy); color: #fff; font: 600 22px/1 var(--sans); }
+  .chat header i { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+  .chat header em { margin-left: auto; font: 600 12px/1 var(--sans); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #f0c977; border: 1px solid rgba(224, 165, 58, .6); border-radius: 4px; padding: 4px 6px; }
+  .msg { position: absolute; left: 22px; right: 22px; opacity: 0; display: flex; gap: 12px; align-items: flex-start; }
+  .msg.me { top: 92px; justify-content: flex-end; }
+  .msg.me p { max-width: 300px; background: var(--blue); color: #fff; border-radius: 16px 16px 4px 16px; padding: 14px 18px; font: 400 21px/1.35 var(--sans); }
+  .msg.me svg { width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--pale); }
+  .msg.wait { top: 250px; }
+  .msg.wait p, .msg.bot p { background: #eef2f8; border-radius: 16px 16px 16px 4px; padding: 14px 18px; font: 400 20px/1.35 var(--sans); }
+  .msg.wait i { display: inline-block; width: 9px; height: 9px; margin: 0 3px; border-radius: 50%; background: var(--blue); }
+  .msg.bot { top: 250px; }
+  .msg.bot p { border-left: 4px solid var(--green-logo); }
+  .msg.bot b { display: block; font-weight: 600; color: var(--green); }
+  .ag { position: absolute; width: 440px; height: 140px; padding: 22px 24px; border-radius: 14px; opacity: 0; display: grid; grid-template-columns: 56px 1fr; column-gap: 18px; align-content: start;
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(201, 213, 236, .28); }
+  .ag > svg { width: 56px; height: 56px; padding: 10px; border-radius: 12px; background: rgba(143, 212, 154, .12); stroke: var(--mint); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; grid-row: span 2; }
+  .ag h3 { font: 500 30px/1.1 var(--serif); }
+  .ag p { margin-top: 8px; font: 400 18px/1.35 var(--sans); color: var(--pale); }
+  .ag .st { position: absolute; right: 18px; top: 18px; display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mint); }
+  .ag .st i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+  .ag .st em { font-style: normal; color: #f0c977; border: 1px solid rgba(224, 165, 58, .6); border-radius: 4px; padding: 4px 6px; margin-left: 6px; }
+  .ag.spec .st { top: auto; bottom: 18px; }
+  .ag.spec .st > span, .ag.judge .st > span { display: none; }
+  .ag.spec p { max-width: 210px; }
+  .ag.judge { height: 300px; }
+  .ag.gen { height: 112px; }
+  .verdict { grid-column: 1 / -1; margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; font: 500 19px/1.3 var(--sans); opacity: .3;
+    border: 1px solid rgba(201, 213, 236, .25); }
+  .verdict svg { width: 26px; height: 26px; flex: none; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .verdict.ok svg { stroke: var(--mint); }
+  .verdict.doubt { margin-top: 10px; }
+  .verdict.doubt svg { stroke: #f0c977; }
+  .chips { position: absolute; right: 24px; top: 56px; display: flex; gap: 10px; }
+  .chips span { font: 500 16px/1 var(--sans); color: var(--navy); background: #fff; border-radius: 20px; padding: 8px 14px; opacity: 0; }
+  .principle { position: absolute; left: 150px; top: 915px; font: 400 17px/1 var(--sans); color: var(--mist); opacity: 0; }
+  /* Valeur */
+  .pillars { position: absolute; left: 150px; right: 150px; top: 300px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; }
+  .pillar { opacity: 0; border-top: 2px solid rgba(201, 213, 236, .3); padding-top: 30px; }
+  .pillar svg { width: 54px; height: 54px; stroke: var(--mint); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pillar h3 { margin-top: 26px; font: 500 40px/1.1 var(--serif); }
+  .pillar p { margin-top: 14px; font: 400 25px/1.45 var(--sans); color: var(--pale); }
+  .note { position: absolute; left: 150px; right: 150px; top: 760px; font: 400 21px/1.5 var(--sans); color: var(--mist); border-left: 3px solid var(--amber); padding-left: 18px; opacity: 0; }
+  .paper { position: absolute; inset: 0; background: var(--paper); opacity: 0; }
+  .end { position: absolute; left: 0; right: 0; top: 230px; text-align: center; color: var(--navy); }
+  .end img { height: 120px; opacity: 0; mix-blend-mode: multiply; }
+  .end h1 { margin-top: 44px; font: 600 128px/1 var(--serif); opacity: 0; }
+  .end .sig { margin-top: 18px; font: 400 30px/1 var(--sans); color: #4a5568; letter-spacing: .02em; opacity: 0; }
+  .end .tag1, .end .tag2 { font: 500 52px/1.25 var(--serif); opacity: 0; }
+  .end .tag1 { margin-top: 70px; }
+  .end .tag2 { color: var(--green); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="grid" width="1920" height="1080"><defs><pattern id="g" width="96" height="96" patternUnits="userSpaceOnUse"><path d="M96 0H0V96" fill="none" stroke="#fff" stroke-width="1"/></pattern></defs><rect width="1920" height="1080" fill="url(#g)"/></svg>
+  <div id="scenes"></div>
+  <div id="badge"><i></i>Prototype · données fictives · agents IA simulés</div>
+  <div id="sub"></div>
+  <div id="veil"></div>
+</div>
+<script>
+// ------------------------------------------------------------------ Outils
+const W = 1920, H = 1080, V = { x: 258, y: 138, w: 1404, h: 790 }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+const eo = (k) => 1 - Math.pow(1 - k, 3)
+const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1)
+const fade = (t, a, b, d = .35) => Math.min(ramp(t, a, a + d), 1 - ramp(t, b - d, b))
+const lerp = (a, b, k) => a + (b - a) * k
+const $ = (s, el = document) => el.querySelector(s)
+const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
+const CURSOR = '<svg class="cursor" viewBox="0 0 30 40"><path d="M2 2 L2 32 L10 25 L15 37 L20 35 L15 23 L26 23 Z" fill="#fff" stroke="#012958" stroke-width="2" stroke-linejoin="round"/></svg>'
+const BEAT = 60 / 100 // tempo de la musique (musique.py)
+// Horloge : « 09:04 » ⇄ minutes
+const mins = (s) => { const [a, b] = s.split(':').map(Number); return a * 60 + b }
+const hhmm = (m) => { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }
+// Instant (s, depuis le début de la voix) où un mot est prononcé : proportionnel à sa position dans le texte
+const cue = (sc, word, from = 0) => { const i = sc.text.indexOf(word, from); return i < 0 ? 0 : sc.speech * i / sc.text.length }
+
+// Icônes (trait, viewBox 30)
+const IC = {
+  veille: '<circle cx="15" cy="15" r="3"/><path d="M15 4a11 11 0 0 1 11 11"/><path d="M15 8.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M4 15a11 11 0 0 0 11 11"/>',
+  assistant: '<path d="M4 6h22v14H13l-6 5v-5H4z"/><path d="m10 13 3 3 6-6"/>',
+  redaction: '<path d="M7 3h11l5 5v19H7z"/><path d="M18 3v5h5"/><path d="m11 22 8-8 2.5 2.5-8 8H11z"/>',
+  humain: '<path d="M15 3 26 7v8c0 7-5 12-11 14C9 27 4 22 4 15V7z"/><path d="m10 15 4 4 7-8"/>',
+  fiscal: '<circle cx="15" cy="15" r="11"/><path d="m10.5 19.5 9-9"/><circle cx="11" cy="11" r="1.6"/><circle cx="19" cy="19" r="1.6"/>',
+  juridique: '<path d="M15 4v21M9 26h12M6 9h18"/><path d="m6 9-3.5 7.5a3.5 3.5 0 0 0 7 0z"/><path d="m24 9-3.5 7.5a3.5 3.5 0 0 0 7 0z"/>',
+  reglementaire: '<path d="M7 3h11l5 5v19H7z"/><path d="M18 3v5h5"/><path d="M11 12h8M11 16h8"/><circle cx="15" cy="22" r="2.4"/>',
+  juge: '<path d="m12 4 9 9"/><path d="m8 8 9 9"/><path d="m10 6 5-2 6 6-2 5"/><path d="M14.5 15.5 5 25"/><path d="M15 27h12"/>',
+  generation: '<path d="M7 3h11l5 5v19H7z"/><path d="M18 3v5h5"/><path d="m11 22 8-8 2.5 2.5-8 8H11z"/>',
+}
+const CHECK = '<svg viewBox="0 0 26 26"><path d="m6 13 5 5 9-10"/></svg>'
+const ALERT = '<svg viewBox="0 0 26 26"><path d="M13 3 24 22H2z"/><path d="M13 10v5M13 18.5v.01"/></svg>'
+
+// ------------------------------------------------------------------ Amine, personnage dessiné (SVG plat, personnage fictif)
+// mood : 'stress' (accroche) ou 'calm' (bilan) ; les classes head, eyes, pupils, mouth-c, mouth-o, drop, steam sont animées par render()
+const SKIN = '#C68B63', SKIN_D = '#A86D4C', HAIR = '#1E1714', SUIT = '#1E3B89', SUIT_D = '#162E6E'
+function amineSVG(mood, viewBox = '0 0 640 720') {
+  const brows = mood === 'stress' ? '<path d="M266 268 Q286 264 304 252"/><path d="M336 252 Q354 264 374 268"/>' : '<path d="M266 258 Q286 246 304 254"/><path d="M336 254 Q354 246 374 258"/>'
+  const mouth = mood === 'stress' ? 'M302 352 Q320 343 338 352' : 'M296 342 Q320 366 344 342'
+  const arm = (d) => `<path d="${d}" fill="none" stroke="${SUIT}" stroke-width="58" stroke-linecap="round"/>`
+  return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="168" y="250" width="304" height="430" rx="48" fill="#0b2a55"/>
+    <g class="torso">
+      <path d="M140 720 C140 530 200 462 320 456 C440 462 500 530 500 720 Z" fill="${SUIT}"/>
+      <path d="M286 458 L320 545 L354 458 Z" fill="#fff"/>
+      <path d="M311 476 h18 l7 92 -16 22 -16 -22 Z" fill="#229538"/><path d="M309 462 h22 l-3 15 h-16 Z" fill="#1a7a2c"/>
+      <path d="M286 458 L262 474 L312 604 Z" fill="${SUIT_D}"/><path d="M354 458 L378 474 L328 604 Z" fill="${SUIT_D}"/>
+      <rect x="292" y="396" width="56" height="68" rx="10" fill="${SKIN_D}"/>
+    </g>
+    <g class="head">
+      <ellipse cx="234" cy="304" rx="17" ry="25" fill="${SKIN}"/><ellipse cx="406" cy="304" rx="17" ry="25" fill="${SKIN}"/>
+      <ellipse cx="320" cy="294" rx="88" ry="106" fill="${SKIN}"/>
+      <path d="M233 300 C236 382 278 404 320 404 C362 404 404 382 407 300 C398 344 372 374 320 376 C268 374 242 344 233 300 Z" fill="${HAIR}" opacity=".88"/>
+      <path d="M228 292 C214 206 262 166 322 166 C386 166 428 206 412 292 C404 246 384 226 354 220 C318 238 270 236 240 252 C232 262 230 276 228 292 Z" fill="${HAIR}"/>
+      <g fill="none" stroke="${HAIR}" stroke-width="8" stroke-linecap="round">${brows}</g>
+      <g class="eyes"><ellipse cx="288" cy="292" rx="15" ry="17" fill="#fff"/><ellipse cx="352" cy="292" rx="15" ry="17" fill="#fff"/>
+        <g class="pupils"><circle cx="290" cy="294" r="8.5" fill="#1b1512"/><circle cx="354" cy="294" r="8.5" fill="#1b1512"/><circle cx="293" cy="290" r="2.6" fill="#fff"/><circle cx="357" cy="290" r="2.6" fill="#fff"/></g></g>
+      <path d="M318 300 Q309 324 322 328" fill="none" stroke="${SKIN_D}" stroke-width="5" stroke-linecap="round"/>
+      <path class="mouth-c" d="${mouth}" fill="none" stroke="#6b2a1f" stroke-width="6" stroke-linecap="round"/>
+      <ellipse class="mouth-o" cx="320" cy="350" rx="15" ry="11" fill="#5a1d15" opacity="0"/>
+      ${mood === 'stress' ? '<path class="drop" d="M404 230 C396 244 396 254 404 257 C412 254 412 244 404 230 Z" fill="#cfe6f7"/>' : ''}
+    </g>
+    ${arm('M170 556 C138 620 150 664 200 670')}${arm('M470 556 C502 620 490 664 440 670')}
+    <circle cx="208" cy="668" r="25" fill="${SKIN}"/><circle cx="432" cy="668" r="25" fill="${SKIN}"/>
+    <rect x="224" y="566" width="192" height="118" rx="10" fill="#C9D5EC"/><circle cx="320" cy="622" r="12" fill="#fff" opacity=".85"/>
+    <rect x="20" y="680" width="600" height="40" rx="8" fill="#E9E3D6"/>
+    <g class="steam" fill="none" stroke="#C9D5EC" stroke-width="4" stroke-linecap="round"><path d="M534 600 q-8 -12 0 -24 t0 -24"/><path d="M554 600 q-8 -12 0 -24 t0 -24"/></g>
+    <rect x="518" y="616" width="50" height="64" rx="8" fill="#fff"/><rect x="518" y="634" width="50" height="10" fill="#229538"/>
+    <path d="M568 630 q24 0 24 18 t-24 18" fill="none" stroke="#fff" stroke-width="7"/>
+  </svg>`
+}
+const AMINE_HEAD = (mood = 'calm') => amineSVG(mood, '210 160 220 250')
+
+// ------------------------------------------------------------------ Scènes « écran » (captures réelles du prototype)
+// kicker : { time | tag, who, title } — time : heure de la journée d'Amine (l'horloge défile depuis l'heure précédente)
+// cam : [début, fin, cible] ; hl : [début, fin, "capture:marque", libellé, ton] ; cur : [t, "capture:marque", ax, ay, clic]
+// agent : [début, fin, nom, action, icône, "human"?] — étiquette « agent en action » (simulé) ou « humain qui valide »
+const SCREEN = {
+  question: { design: 8.2, kicker: { time: '09:04', who: 'Amine · collaborateur', title: 'Une question, en langage naturel' },
+    shots: [[0, 'dash'], [1.7, 'assist-empty'], ...Array.from({ length: 12 }, (_, i) => [2.4 + i * .18, 'assist-type-' + String(i + 1).padStart(2, '0'), true]), [5.3, 'assist-think', true]],
+    cam: [[0, 0, { t: 'dash:hello+kpis', pad: 40 }], [0.2, 1.5, { t: 'dash:hello', pad: 50 }], [1.7, 1.7, 'assist-empty:chat'], [1.8, 2.4, { t: 'assist-type-12:input+send', pad: 150 }], [5.3, 6.1, { t: 'assist-think:user+thinking', pad: 80 }]],
+    hl: [[0.5, 1.6, 'dash:hello', 'Son espace BNI-AI']],
+    cur: [[4.4, 'assist-type-12:input', .6, 1.8], [4.95, 'assist-type-12:send', .5, .55], [5.15, 'assist-type-12:send', .5, .55, true]],
+    agent: [[5.4, 8.2, 'Agents fiscal et réglementaire', 'cherchent dans le corpus', 'fiscal']] },
+  reponse: { design: 8.1, kicker: { time: '09:05', who: 'Amine · collaborateur', title: 'Une réponse appuyée sur des sources' }, shots: [[0, 'assist-answer']],
+    cam: [[0, 0, { t: 'assist-answer:user+status+synth', pad: 40 }], [2.7, 3.6, { t: 'assist-answer:synth', pad: 60 }], [4.6, 5.5, { t: 'assist-answer:refs', pad: 60 }]],
+    hl: [[0.6, 2.6, 'assist-answer:status', 'Verdict du juge : catégorie et fiabilité (simulées)'], [3.7, 4.6, 'assist-answer:synth', 'Réponse synthétique'], [5.6, 8.1, 'assist-answer:refs', 'Références citées']],
+    agent: [[0, 3.5, 'Agent juge', 'a vérifié la réponse', 'juge'], [3.7, 8.1, 'Agent fiscal', 'répond et cite', 'fiscal']] },
+  expert: { design: 10.3, kicker: { time: '10:30', who: 'Amine · collaborateur', title: 'Quand le juge doute, un expert tranche' }, shots: [[0, 'kyc'], [4.3, 'kyc-modal'], [7.3, 'expertises']],
+    cam: [[0, 0, { t: 'kyc:status+answer', pad: 40 }], [4.3, 4.3, { t: 'kyc-modal:modal', pad: 40 }], [7.3, 7.3, 'expertises:full'], [7.5, 8.5, { t: 'expertises:detail', pad: 30 }]],
+    hl: [[0.6, 4.2, 'kyc:status', 'Sources insuffisantes : le juge le signale', 'warn'], [8.6, 10.3, 'expertises:track', 'Suivi étape par étape']],
+    cur: [[5.6, 'kyc-modal:modal', .55, .7], [6.5, 'kyc-modal:modal', .86, .955], [6.75, 'kyc-modal:modal', .86, .955, true]],
+    agent: [[0, 4.2, 'Agent juge', 'doute : passe la main', 'juge'], [7.3, 10.3, 'Expert', 'prend le relais', 'humain', 'human']] },
+  'espace-expert': { design: 12.1, kicker: { tag: 'Pendant ce temps', who: 'Côté expert', title: 'L’expert reçoit tout le dossier' }, shots: [[0, 'ia-expert']],
+    cam: [[0, 0, 'ia-expert:full'], [0.5, 1.6, { t: 'ia-expert:ai', pad: 40 }], [4.0, 5.0, { t: 'ia-expert:cited', pad: 40 }], [7.0, 8.2, { t: 'ia-expert:write', pad: 20, top: true }]],
+    hl: [[1.7, 3.9, 'ia-expert:ai', 'Réponse proposée par l’IA'], [5.1, 6.9, 'ia-expert:cited', 'Documents cités par l’IA'], [8.3, 12.1, 'ia-expert:write', 'L’expert vérifie, tranche, argumente']],
+    agent: [[0, 6.9, 'Agents juridique et réglementaire', 'ont préparé le dossier', 'juridique'], [7.4, 12.1, 'Expert juridique', 'rédige la réponse', 'humain', 'human']] },
+  veille: { design: 11.2, kicker: { tag: 'En coulisses', who: 'Comité des risques', title: 'L’agent réglementaire veille, le comité valide' },
+    shots: [[0, 'ia-veille'], [3.5, 'ia-analyse'], [7.3, 'nouveautes-modal']],
+    cam: [[0, 0, { t: 'ia-veille:head+pipeline', pad: 30 }], [0.4, 1.4, { t: 'ia-veille:pipeline', pad: 40 }], [3.5, 3.5, { t: 'ia-analyse:summary+impact+changes', pad: 40 }], [7.3, 7.3, { t: 'nouveautes-modal:modal', pad: 60 }]],
+    hl: [[1.5, 3.4, 'ia-veille:pipeline', 'Détecté, analysé, à valider'], [4.1, 7.1, 'ia-analyse:summary+impact', 'Résumé et analyse d’impact (simulés)'], [9.5, 11.2, 'nouveautes-modal:modal', 'Le feu vert reste humain']],
+    cur: [[8.0, 'nouveautes-modal:modal', .5, .55], [8.8, 'nouveautes-modal:modal', .82, .9], [9.05, 'nouveautes-modal:modal', .82, .9, true]],
+    agent: [[0, 7.1, 'Agent réglementaire', 'repère et analyse', 'reglementaire'], [7.4, 11.2, 'Comité des risques', 'valide', 'humain', 'human']] },
+  conseil: { design: 11.5, kicker: { time: '14:30', who: 'Amine · collaborateur', title: 'Le bilan fiscal du client' },
+    shots: [[0, 'dossier-s6'], [2.6, 'decl'], [4.4, 'cea'], [6.0, 'fortune'], [7.8, 'fortune-done', true], [9.3, 'rapport-cli4']],
+    cam: [[0, 0, { t: 'dossier-s6:stepper+kpis', pad: 30 }], [2.6, 2.6, { t: 'decl:calc+form', pad: 20 }], [4.4, 4.4, { t: 'cea:result', pad: 40 }], [6.0, 6.0, { t: 'fortune:result+form', pad: 20 }], [6.3, 7.1, { t: 'fortune:form', pad: 40 }], [9.3, 9.3, { t: 'rapport-cli4:sec', pad: 40 }]],
+    hl: [[0.5, 2.5, 'dossier-s6:stepper', 'Dossier guidé en 7 étapes'], [2.9, 4.3, 'decl:calc', 'Déclaration préremplie'], [4.7, 5.9, 'cea:result', 'Simulateur CEA'], [8.0, 9.2, 'fortune-done:state', 'Intégré au rapport en un clic'], [9.8, 11.5, 'rapport-cli4:origin', 'Résultat repris dans le rapport']],
+    cur: [[6.8, 'fortune:form', .6, .55], [7.45, 'fortune:inject', .5, .5], [7.7, 'fortune:inject', .5, .5, true]],
+    agent: [[9.4, 11.5, 'Agent de génération', 'assemble le rapport', 'generation']] },
+  redaction: { design: 12.6, kicker: { time: '16:15', who: 'Amine · collaborateur', title: 'Des brouillons prêts à relire' },
+    shots: [[0, 'ia-lettre-gen'], [3.4, 'ia-lettre-edit'], [6.4, 'rapport-adv'], [9.4, 'rapport-valid']],
+    cam: [[0, 0, { t: 'ia-lettre-gen:stepper+step', pad: 30 }], [0.4, 1.4, { t: 'ia-lettre-gen:gen', pad: 60 }], [3.4, 3.4, { t: 'ia-lettre-edit:edit+mini', pad: 30, top: true }], [6.4, 6.4, { t: 'rapport-adv:head+rec1', pad: 30 }], [9.4, 9.4, { t: 'rapport-valid:hyp+sec', pad: 40 }]],
+    hl: [[1.5, 3.3, 'ia-lettre-gen:gen', 'Brouillon généré (simulé)'], [4.0, 6.2, 'ia-lettre-edit:edit', 'Amine relit et ajuste'], [6.9, 9.2, 'rapport-adv:gain', 'Recommandation d’avantage fiscal'], [9.9, 12.6, 'rapport-valid:sec', 'Validé par un expert fiscal']],
+    agent: [[0, 3.3, 'Agent de génération', 'rédige le brouillon', 'generation'], [3.6, 6.2, 'Amine', 'relit et ajuste', 'humain', 'human'], [9.4, 12.6, 'Expert fiscal', 'valide le rapport', 'humain', 'human']] },
+}
+const SCREEN_IDS = Object.keys(SCREEN)
+
+// ------------------------------------------------------------------ Corpus illustratif (titres fictifs du prototype)
+const DOCS = [
+  ['Circulaire', 'CMF', 'Obligations de reporting des intermédiaires en Bourse'],
+  ['Instruction', 'Ministère des Finances', 'Fiscalité des plus-values de cession de titres cotés'],
+  ['Procédure interne', 'Amen Invest', 'Ouverture de compte et connaissance client'],
+  ['Lignes directrices', 'CTAF', 'Déclaration d’opérations suspectes'],
+  ['Circulaire', 'Banque centrale', 'Opérations de change liées aux placements à l’étranger'],
+  ['Note', 'Ministère des Finances', 'Retenue à la source sur les dividendes'],
+  ['Avis', 'Bourse de Tunis', 'Calendrier des séances de cotation'],
+  ['Règlement', 'CMF', 'Conservation des enregistrements des ordres de bourse'],
+  ['Procédure interne', 'Amen Invest', 'Projet de mise à jour — Procédure LAB/FT'],
+  ['Avis', 'Bourse de Tunis', 'Publication d’informations boursières'],
+  ['Texte', 'JORT', 'Revenus de capitaux mobiliers'],
+  ['Note', 'Amen Invest', 'Compte d’épargne en actions : rappel'],
+]
+const CHAOS = DOCS.map((_, i) => { const r = (k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
+  return { x: 820 + r(1) * 700, y: 50 + r(2) * 760, z: .62 + r(3) * .5, rot: (r(4) - .5) * 14, p: r(5) * 6.28, vx: (r(6) - .5) * 18, vy: (r(7) - .5) * 12 } })
+const chaosAt = (i, T) => { const c = CHAOS[i]; return { x: c.x + Math.sin(T * .35 + c.p) * 26 + c.vx * T, y: c.y + Math.cos(T * .3 + c.p) * 18 + c.vy * T, s: c.z, rot: c.rot + Math.sin(T * .4 + c.p) * 2.5, blur: (1.1 - c.z) * 5 } }
+const gridAt = (i) => { const col = i % 4, row = Math.floor(i / 4), s = .7; return { x: 960 + (col - 1.5) * 300 - 190, y: 540 + (row - 1) * 200 - 80, s, rot: 0, blur: 0 } }
+
+// Scènes « citation » d'Amine (texte affiché à l'écran : pas de sous-titre)
+const QUOTES = {
+  accroche: { from: null, time: '09:02', mood: 'stress', lines: ['Mon client veut savoir comment ses plus-values seront imposées.', 'Il attend ma réponse avant midi.'], accent: 1 },
+  bilan: { from: '16:15', time: '18:00', mood: 'calm', lines: ['Aujourd’hui, j’ai passé ma journée à conseiller.', 'Pas à chercher.'], accent: 1 },
+}
+const PERSONA = `<div class="persona"><div class="av">${AMINE_HEAD()}</div><div><b>Amine Ben Salah</b><span>Collaborateur, conseil patrimonial · Amen Invest</span><em>Personnage fictif du prototype</em></div></div>`
+
+// ------------------------------------------------------------------ Construction
+let TL, MARKS, S = {}
+const markRect = (spec) => {
+  const [shot, names] = spec.split(':')
+  if (names === 'full') return { x: 0, y: 0, w: W, h: H }
+  const rs = names.split('+').map((n) => MARKS[shot].marks[n]).filter(Boolean)
+  const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y))
+  return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y }
+}
+const s0 = V.w / W
+function camFor(target) {
+  const o = typeof target === 'string' ? { t: target } : target
+  const r = markRect(o.t), pad = o.pad ?? 24
+  const rp = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+  const s = clamp(Math.min(V.w / rp.w, V.h / rp.h), s0, 2.1)
+  const cy = o.top ? rp.y + V.h / s / 2 : rp.y + rp.h / 2
+  return { cx: rp.x + rp.w / 2, cy, s }
+}
+function camAt(spec, t) {
+  let cur = camFor(spec.cam[0][2])
+  for (let i = 1; i < spec.cam.length; i++) {
+    const [a, b, target] = spec.cam[i]
+    if (t < a) break
+    const next = camFor(target), k = b > a ? ease(ramp(t, a, b)) : 1
+    cur = { cx: lerp(cur.cx, next.cx, k), cy: lerp(cur.cy, next.cy, k), s: Math.exp(lerp(Math.log(cur.s), Math.log(next.s), k)) }
+  }
+  const sw = W * cur.s, sh = H * cur.s
+  const tx = clamp(V.w / 2 - cur.cx * cur.s, V.w - sw, 0), ty = clamp(V.h / 2 - cur.cy * cur.s, V.h - sh, 0)
+  return { tx, ty, s: cur.s }
+}
+const toScreen = (r, c) => ({ x: r.x * c.s + c.tx, y: r.y * c.s + c.ty, w: r.w * c.s, h: r.h * c.s })
+// Heure affichée avant chaque scène : la dernière heure connue (pour faire défiler l'horloge)
+const prevTime = {}
+{ let last = '09:02'; for (const id of ['accroche', 'probleme', ...SCREEN_IDS]) { const k = SCREEN[id]?.kicker; prevTime[id] = last; if (k?.time) last = k.time } }
+
+window.init = async function (timeline, marks) {
+  TL = timeline; MARKS = marks
+  const root = $('#scenes')
+  for (const sc of TL.scenes) {
+    const el = h(`<div class="scene" id="s-${sc.id}"></div>`); root.appendChild(el); S[sc.id] = { el, sc }
+    if (SCREEN[sc.id]) {
+      const spec = SCREEN[sc.id], k = spec.kicker
+      el.innerHTML = `<div class="kicker"><small>${k.time ? `<span class="clock">${k.time}</span>` : `<span class="clock">${k.tag}</span>`}<span>${k.who}</span></small><strong>${k.title}</strong></div>
+        <div class="vp"><div class="win"></div><div class="ov"></div><div class="agent"><span class="ic"><svg viewBox="0 0 30 30"></svg></span><span><b></b> <span class="st"></span></span><span class="dots"><i></i><i></i><i></i></span><span class="sim">simulé</span></div></div>`
+      const win = $('.win', el), ov = $('.ov', el)
+      S[sc.id].imgs = {}
+      for (const [, name] of spec.shots) { if (S[sc.id].imgs[name]) continue; const img = new Image(); img.src = `../build/captures/${name}.jpg`; win.appendChild(img); S[sc.id].imgs[name] = img }
+      S[sc.id].hls = (spec.hl || []).map(([, , , label, tone]) => { const b = h(`<div class="hl ${tone || ''}"></div>`), l = h(`<div class="lbl">${label}</div>`); ov.append(b, l); return { b, l } })
+      ov.insertAdjacentHTML('beforeend', CURSOR + '<div class="ripple"></div>')
+    }
+  }
+  // Citations d'Amine
+  for (const [id, q] of Object.entries(QUOTES)) {
+    const words = (line, li) => `<span class="line${li === q.accent ? ' accent' : ''}">${line.split(' ').map((w) => `<span>${w}&nbsp;</span>`).join('')}</span>`
+    $('#s-' + id).innerHTML = `<div class="amine">${amineSVG(q.mood)}</div><div class="bigclock"><span class="hh"></span><span class="colon">:</span><span class="mm"></span></div><div class="qtext">${q.lines.map(words).join('')}</div>${PERSONA}`
+  }
+  const cards = DOCS.map(([t, who, title]) => `<div class="card"><span class="tag">Réf. démo</span><div class="t">${t}<em>${who}</em></div><h4>${title}</h4><div class="l"></div><div class="l"></div></div>`).join('')
+  $('#s-probleme').innerHTML = `<div class="cards">${cards}</div><div class="statements"><small><span class="clock">09:02</span><span>Amine cherche…</span></small><p>Des sources multiples.</p><p>Une information dispersée.</p><p>Et l’heure qui tourne.</p></div>`
+  $('#s-revelation').innerHTML = `<div class="cards">${cards}</div><div class="brand"><img src="../../public/logo-amen-dark.png" alt="Amen Invest" /><h1>BNI-AI</h1><p>Bibliothèque Normative Intelligente</p></div>`
+  // Agents du chatbot (simulés) : trois spécialistes, un juge, un agent de génération de documents
+  const AG = [['fiscal', 'Agent fiscal', 'Impôts, plus-values, CEA, retenues', 'Un agent fiscal'],
+    ['juridique', 'Agent juridique', 'Lois, obligations, contrats', 'un agent juridique'],
+    ['reglementaire', 'Agent réglementaire', 'Circulaires, procédures, veille', 'un agent réglementaire']]
+  const AY = [250, 420, 590], st = '<span class="st"><i></i><i></i><i></i><span>Prêt</span><em>simulé</em></span>'
+  const paths = [...AY.map((y) => `<path d="M590 440 C660 440 660 ${y + 70} 730 ${y + 70}"/>`),
+    ...AY.map((y) => `<path d="M1170 ${y + 70} C1240 ${y + 70} 1240 400 1310 400"/>`),
+    '<path d="M1540 250 C1540 205 1300 205 960 205 S370 205 370 250"/>', '<path d="M370 810 C370 870 560 835 730 835"/>']
+  $('#s-agents').innerHTML = `<div class="kicker"><small><span class="clock">Sous le capot</span><span>Assistant BNI-AI</span></small><strong>Dans le chatbot, une équipe d’agents IA</strong></div><div class="team">
+    <svg class="links" width="1920" height="1080">${paths.join('')}${paths.map(() => '<circle r="7" opacity="0"/>').join('')}</svg>
+    <div class="chat"><header><i></i>Assistant BNI-AI<em>simulé</em></header>
+      <div class="msg me"><p>Comment seront imposées les plus-values de mon client ?</p>${AMINE_HEAD()}</div>
+      <div class="msg wait"><p><i></i><i></i><i></i></p></div>
+      <div class="msg bot"><p><b>Réponse vérifiée par le juge</b>Synthèse et références citées</p></div></div>
+    ${AG.map(([ic, name, desc], i) => `<div class="ag spec" style="left:730px;top:${AY[i]}px"><svg viewBox="0 0 30 30">${IC[ic]}</svg><h3>${name}</h3><p>${desc}</p>${st}</div>`).join('')}
+    <div class="ag judge" style="left:1310px;top:250px"><svg viewBox="0 0 30 30">${IC.juge}</svg><h3>Agent juge</h3><p>Vérifie que la réponse est valide, cohérente et sourcée</p>${st}
+      <div class="verdict ok">${CHECK}<span>Valide : la réponse part au collaborateur</span></div>
+      <div class="verdict doubt">${ALERT}<span>Doute : la question part chez un expert</span></div></div>
+    <div class="ag gen" style="left:730px;top:775px;width:1040px"><svg viewBox="0 0 30 30">${IC.generation}</svg><h3>Agent de génération</h3><p>Brouillons à relire, pour les modules concernés</p>${st}
+      <div class="chips"><span>Rapport de conseil fiscal</span><span>Lettre patrimoniale</span></div></div>
+    <span class="principle">Agents simulés dans le prototype : aucun modèle d’IA réel n’est appelé.</span></div>`
+  S.agents.cues = AG.map(([, , , w]) => w)
+  S.agents.paths = [...$('#s-agents').querySelectorAll('.links path')].map((p) => ({ p, len: p.getTotalLength() }))
+  const ico = {
+    agents: '<rect x="8" y="14" width="38" height="28" rx="6"/><path d="M27 6v8M19 26h.01M35 26h.01M20 34h14"/>',
+    sources: '<path d="M10 8h24l10 10v28H10z"/><path d="M34 8v10h10"/><path d="M17 26h20M17 33h20M17 40h12"/>',
+    experts: '<circle cx="18" cy="17" r="7"/><circle cx="38" cy="21" r="6"/><path d="M5 44c0-8 6-13 13-13s13 5 13 13"/><path d="M33 33c8-1 15 3 16 11"/>',
+    controle: '<path d="M27 5 46 12v13c0 12-8 21-19 25C16 46 8 37 8 25V12z"/><path d="m18 27 7 7 12-13"/>',
+  }
+  $('#s-valeur').innerHTML = `<div class="pillars">
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.agents}</svg><h3>Agents IA</h3><p>Fiscal, juridique, réglementaire, génération de documents. Et un juge qui les contrôle.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.sources}</svg><h3>Sources</h3><p>Chaque réponse cite les références sur lesquelles elle s’appuie.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.experts}</svg><h3>Experts</h3><p>Ils tranchent les questions délicates et valident les rapports.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.controle}</svg><h3>Contrôle</h3><p>Une validation humaine avant toute intégration ou communication.</p></div></div>
+    <p class="note">Démonstration réalisée sur le prototype BNI-AI : données fictives ; agents et réponses de l’IA simulés ; Amine Ben Salah est un personnage fictif. Perspective : connexion au corpus réglementaire réel et à de véritables agents IA, sous la validation du comité des risques.</p>`
+  $('#s-signature').innerHTML = `<div class="paper"></div><div class="end"><img src="../../public/logo-amen-couleur.jpg" alt="Amen Invest" /><h1>BNI-AI</h1><p class="sig">Bibliothèque Normative Intelligente</p>
+    <p class="tag1">La connaissance réglementaire, plus accessible.</p><p class="tag2">La décision, mieux éclairée.</p></div>`
+  await document.fonts.ready
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => { throw new Error('Image introuvable : ' + i.src) })))
+  return true
+}
+
+// ------------------------------------------------------------------ Rendu d'une image
+// Horloge qui défile de l'heure précédente à l'heure de la scène
+function clockText(id, tReal, a = .5, b = 1.4) {
+  const to = SCREEN[id]?.kicker?.time || QUOTES[id]?.time, from = QUOTES[id]?.from || prevTime[id] || to
+  return hhmm(lerp(mins(from), mins(to), ease(ramp(tReal, a, b))))
+}
+function renderAgent(spec, st, t, tReal) {
+  const tag = $('.agent', st.el), list = spec.agent || []
+  const cur = list.find(([a, b]) => t >= a && t < b)
+  if (!cur) { tag.style.opacity = 0; return }
+  const [a, b, name, action, icon, kind] = cur
+  if (st.agentKey !== name + action) {
+    st.agentKey = name + action
+    tag.className = 'agent' + (kind === 'human' ? ' is-human' : '')
+    $('b', tag).textContent = name; $('.st', tag).textContent = action; $('svg', tag).innerHTML = IC[icon]
+  }
+  const o = fade(t, a, b, .3)
+  tag.style.opacity = o; tag.style.transform = `translateY(${(1 - eo(ramp(t, a, a + .4))) * 12}px)`
+  tag.querySelectorAll('.dots i').forEach((d, i) => (d.style.opacity = .25 + .75 * Math.max(0, Math.sin(tReal * 7 - i * .9))))
+}
+function renderScreen(id, tReal) {
+  const spec = SCREEN[id], st = S[id], el = st.el
+  const dur = st.sc.end - st.sc.start, t = tReal * (spec.design || dur) / dur
+  const shots = spec.shots
+  let idx = 0
+  shots.forEach(([a], i) => { if (t >= a) idx = i })
+  Object.values(st.imgs).forEach((img) => (img.style.opacity = 0))
+  const cur = shots[idx], prev = shots[idx - 1]
+  const k = cur[2] || !prev ? 1 : ease(ramp(t, cur[0], cur[0] + .3))
+  if (prev && k < 1) st.imgs[prev[1]].style.opacity = 1
+  st.imgs[cur[1]].style.opacity = k
+  const cam = camAt(spec, t)
+  $('.win', el).style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.s})`
+  ;(spec.hl || []).forEach(([a, b, m], i) => {
+    const o = fade(t, a, b, .3), { b: box, l } = st.hls[i]
+    box.style.opacity = o; l.style.opacity = o
+    if (!o) return
+    const r = toScreen(markRect(m), cam), p = 8
+    Object.assign(box.style, { left: r.x - p + 'px', top: r.y - p + 'px', width: r.w + 2 * p + 'px', height: r.h + 2 * p + 'px' })
+    const lw = l.offsetWidth, above = r.y - p - 58 > 8
+    l.style.left = clamp(r.x - p, 12, V.w - lw - 12) + 'px'
+    l.style.top = (above ? r.y - p - 58 : Math.min(r.y + r.h + p + 12, V.h - 56)) + (1 - eo(ramp(t, a, a + .4))) * 10 + 'px'
+  })
+  const cursor = $('.cursor', el), rip = $('.ripple', el), cs = spec.cur || []
+  if (cs.length && t >= cs[0][0] - .3) {
+    const at = (c) => { const r = toScreen(markRect(c[1]), cam); return { x: r.x + r.w * c[2], y: r.y + r.h * c[3] } }
+    let i = 0
+    while (i < cs.length - 1 && t >= cs[i + 1][0]) i++
+    const p = at(cs[i]), nx = cs[i + 1]
+    const k2 = nx && t > cs[i][0] ? ease(ramp(t, cs[i][0], nx[0])) : 0
+    const q = nx ? at(nx) : p
+    const pos = { x: lerp(p.x, q.x, k2), y: lerp(p.y, q.y, k2) }
+    const last = cs[cs.length - 1][0]
+    cursor.style.opacity = Math.min(ramp(t, cs[0][0] - .3, cs[0][0]), 1 - ramp(t, last + .6, last + .9))
+    cursor.style.left = pos.x - 3 + 'px'; cursor.style.top = pos.y - 2 + 'px'
+    const click = cs.find((c) => c[4] && t >= c[0] && t < c[0] + .5)
+    if (click) { const k3 = ramp(t, click[0], click[0] + .5); rip.style.opacity = 1 - k3; rip.style.transform = `scale(${.4 + k3 * .9})`; rip.style.left = pos.x + 'px'; rip.style.top = pos.y + 'px' } else rip.style.opacity = 0
+  } else { cursor.style.opacity = 0; rip.style.opacity = 0 }
+  renderAgent(spec, st, t, tReal)
+  // Première fenêtre : entrée avec un léger zoom
+  const enter = eo(ramp(t, 0, .8)), first = SCREEN_IDS.indexOf(id) === 0
+  $('.vp', el).style.transform = first ? `translateY(${(1 - enter) * 30}px) scale(${.96 + .04 * enter})` : ''
+  // Titre de scène et horloge qui défile
+  const kick = $('.kicker', el), o = TL.overlap
+  kick.style.opacity = Math.min(eo(ramp(tReal, o, o + .4)), 1 - ramp(tReal, dur - o - .3, dur - o))
+  kick.style.transform = `translateY(${(1 - eo(ramp(tReal, o, o + .6))) * 14}px)`
+  if (spec.kicker.time) $('.clock', kick).textContent = clockText(id, tReal)
+}
+
+function renderCards(el, T, tLocal, mode) {
+  el.querySelectorAll('.card').forEach((c, i) => {
+    let p = chaosAt(i, T)
+    if (mode === 'order') { const g = gridAt(i), k = ease(ramp(tLocal, .1 + i * .03, 1.5 + i * .03)); p = { x: lerp(p.x, g.x, k), y: lerp(p.y, g.y, k), s: lerp(p.s, g.s, k), rot: lerp(p.rot, 0, k), blur: lerp(p.blur, 0, k) } }
+    c.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.s})`
+    c.style.filter = p.blur > .3 ? `blur(${p.blur.toFixed(2)}px)` : 'none'
+  })
+}
+
+function renderQuote(id, sc, el, lt, vt) {
+  const q = QUOTES[id]
+  // Grande horloge : apparaît, défile (bilan), deux-points qui battent au tempo
+  const bc = $('.bigclock', el), kc = eo(ramp(lt, .2, .9))
+  bc.style.opacity = kc; bc.style.transform = `translateY(${(1 - kc) * 20}px) scale(${1.04 - .04 * kc})`
+  const txt = clockText(id, lt, .6, 1.6)
+  $('.hh', bc).textContent = txt.slice(0, 2); $('.mm', bc).textContent = txt.slice(3)
+  $('.colon', bc).style.opacity = ((lt - .4) % (2 * BEAT)) < BEAT ? 1 : .3
+  // Mots synchronisés avec la voix (position dans le texte)
+  let from = 0
+  el.querySelectorAll('.qtext > .line').forEach((line) => {
+    line.querySelectorAll('span').forEach((w) => {
+      const word = w.textContent.replace(/ /g, ''), i = sc.text.indexOf(word, from)
+      if (i >= 0) from = i + word.length
+      const a = sc.speech * Math.max(0, i) / sc.text.length, k = eo(ramp(vt, a - .12, a + .4))
+      w.style.opacity = k; w.style.transform = `translateY(${(1 - k) * 18}px)`
+    })
+  })
+  const p = $('.persona', el), kp = eo(ramp(lt, .9, 1.7))
+  p.style.opacity = kp; p.style.transform = `translateY(${(1 - kp) * 14}px)`
+  // Bulle de parole : surgit juste avant le premier mot
+  const qt = $('.qtext', el), kq = eo(ramp(vt, -.5, .1))
+  qt.style.opacity = kq; qt.style.transform = `scale(${.9 + .1 * kq})`
+  renderAmine($('.amine', el), q.mood, lt, vt, sc.speech)
+}
+
+// Amine dessiné : entrée, respiration, clignements, bouche qui suit la voix, regard vers l'horloge (accroche)
+function renderAmine(el, mood, lt, vt, speech) {
+  const k = eo(ramp(lt, 0, .9))
+  el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 60}px)`
+  const talking = vt > 0 && vt < speech
+  const g = (c) => el.querySelector('.' + c)
+  g('torso').setAttribute('transform', `translate(0 ${Math.sin(lt * 2.2) * 2})`)
+  const tilt = (mood === 'stress' ? -2 : 2.5) * ease(ramp(lt, .4, 1.4)) + Math.sin(lt * 1.3) * 1.2 + (talking ? Math.sin(vt * 4.1) * 1.4 : 0)
+  g('head').setAttribute('transform', `translate(0 ${Math.sin(lt * 2.2) * 2 + (talking ? Math.abs(Math.sin(vt * 3.3)) * -3 : 0)}) rotate(${tilt} 320 400)`)
+  const ph = (lt + .7) % 3.1, blink = ph < .16 ? 1 - Math.sin(ph / .16 * Math.PI) : 1
+  g('eyes').setAttribute('transform', `translate(0 ${292 * (1 - blink)}) scale(1 ${Math.max(.08, blink)})`)
+  // Accroche : coups d'œil inquiets vers l'horloge (à droite) ; bilan : regard posé, vers le spectateur
+  const look = mood === 'stress' ? 6 * Math.max(0, Math.sin(lt * .9 - .5)) ** 3 : 0
+  g('pupils').setAttribute('transform', `translate(${look} ${-look * .4})`)
+  const open = talking ? Math.abs(Math.sin(vt * 12.5)) * (.55 + .45 * Math.abs(Math.sin(vt * 4.7 + 1))) : 0
+  g('mouth-o').setAttribute('opacity', open > .18 ? 1 : 0); g('mouth-o').setAttribute('ry', 3 + 10 * open)
+  g('mouth-c').setAttribute('opacity', open > .18 ? 0 : 1)
+  const drop = g('drop')
+  if (drop) { const d = (lt % 2.6) / 2.6; drop.setAttribute('transform', `translate(0 ${d * 26})`); drop.setAttribute('opacity', Math.min(1, d * 6, (1 - d) * 3)) }
+  el.querySelectorAll('.steam path').forEach((s, i) => { const d = ((lt * .5 + i * .5) % 1); s.setAttribute('transform', `translate(0 ${-d * 16})`); s.setAttribute('opacity', Math.sin(d * Math.PI) * .8) })
+}
+
+window.render = function (t) {
+  for (const sc of TL.scenes) {
+    const st = S[sc.id], first = sc === TL.scenes[0], last = sc === TL.scenes[TL.scenes.length - 1]
+    const op = Math.min(first ? 1 : ramp(t, sc.start, sc.start + TL.overlap), last ? 1 : 1 - ramp(t, sc.end - TL.overlap, sc.end))
+    st.el.style.opacity = op
+    st.el.style.visibility = op > 0 ? 'visible' : 'hidden'
+    if (op <= 0) continue
+    const lt = t - sc.start, vt = t - sc.voiceStart
+    if (SCREEN[sc.id]) {
+      // Enchaînement dynamique entre deux écrans : glissement latéral en plus du fondu
+      const kin = eo(ramp(t, sc.start, sc.start + .7)), kout = ease(ramp(t, sc.end - TL.overlap, sc.end))
+      st.el.style.transform = `translateX(${(1 - kin) * 80 - kout * 60}px)`
+      renderScreen(sc.id, lt)
+    } else if (QUOTES[sc.id]) renderQuote(sc.id, sc, st.el, lt, vt)
+    else if (sc.id === 'probleme') {
+      renderCards(st.el, t, lt, 'chaos')
+      st.el.querySelector('.cards').style.opacity = eo(ramp(lt, 0, 1.2))
+      const ps = st.el.querySelectorAll('.statements p'), sm = $('.statements small', st.el)
+      sm.style.opacity = eo(ramp(lt, .3, 1))
+      $('.clock', sm).textContent = hhmm(lerp(mins('09:02'), mins('09:03'), ramp(lt, 4, 4.01)))
+      ;[cue(sc, 'Circulaires'), cue(sc, 'dispersée') - .4, cue(sc, 'chaque recherche')].forEach((a, i) => { const k = eo(ramp(vt, a, a + .6)); ps[i].style.opacity = k; ps[i].style.transform = `translateY(${(1 - k) * 20}px)` })
+    } else if (sc.id === 'revelation') {
+      renderCards(st.el, t, lt, 'order')
+      const cardsEl = st.el.querySelector('.cards'), k = ease(ramp(lt, 1.4, 2.4))
+      cardsEl.style.opacity = 1 - .92 * k
+      // « BNI-AI » apparaît avec l'impact musical (2,4 s après le début de la scène)
+      const brand = $('.brand', st.el), kb = eo(ramp(lt, 2.1, 2.9)), punch = 1 - eo(ramp(lt, 2.4, 3.2))
+      brand.style.opacity = kb; brand.style.transform = `translateY(${(1 - kb) * 24}px) scale(${.98 + .02 * kb + punch * .03 * kb + ramp(lt, 3, 9) * .02})`
+    } else if (sc.id === 'agents') {
+      const el = st.el, dur = sc.end - sc.start, o = TL.overlap
+      const kick = $('.kicker', el); kick.style.opacity = Math.min(eo(ramp(lt, o, o + .4)), 1 - ramp(lt, dur - o - .3, dur - o))
+      // Instants clés, calés sur la voix : spécialistes nommés, juge, verdict, doute, génération
+      const tc = st.cues.map((w) => cue(sc, w)), tJu = cue(sc, 'Puis un agent juge'), tOk = cue(sc, 'valide et sourcée'),
+        tSin = cue(sc, 'Sinon'), tGen = cue(sc, 'Et pour les modules')
+      const appear = (e, a, dy = 24) => { const k = eo(ramp(vt, a, a + .6)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * dy}px)`; return k }
+      const light = (c, act, base) => {
+        c.style.opacity = base * (.5 + .5 * Math.max(act, 0)); c.style.borderColor = `rgba(143, 212, 154, ${.28 + .62 * act})`; c.style.background = `rgba(21, 119, 31, ${.06 + .22 * act})`
+        $('.st span', c).textContent = act > .5 ? 'En action' : 'Prêt'
+        c.querySelectorAll('.st i').forEach((d, j) => (d.style.opacity = act > .5 ? .25 + .75 * Math.max(0, Math.sin(lt * 7 - j * .9)) : .35))
+      }
+      appear($('.chat', el), -.3)
+      appear($('.msg.me', el), .3, 14)
+      const kBot = eo(ramp(vt, tOk + 1, tOk + 1.5))
+      $('.msg.wait', el).style.opacity = Math.min(eo(ramp(vt, tc[0], tc[0] + .4)), 1 - kBot)
+      $('.msg.wait', el).querySelectorAll('i').forEach((d, j) => (d.style.opacity = .25 + .75 * Math.max(0, Math.sin(lt * 7 - j * .9))))
+      $('.msg.bot', el).style.opacity = kBot; $('.msg.bot', el).style.transform = `translateY(${(1 - kBot) * 14}px)`
+      // Spécialistes : allumés quand la voix les nomme, éteints quand le juge prend la main
+      el.querySelectorAll('.ag.spec').forEach((c, i) => {
+        const base = eo(ramp(vt, .4 + i * .15, 1 + i * .15)), act = Math.min(ramp(vt, tc[i] - .1, tc[i] + .3), 1 - ramp(vt, tJu + .8, tJu + 1.3))
+        light(c, act, base); c.style.transform = `translateY(${(1 - base) * 24}px) translateX(${act * 6}px)`
+      })
+      const judge = $('.ag.judge', el), bj = eo(ramp(vt, .9, 1.5)), aj = ramp(vt, tJu - .1, tJu + .3)
+      light(judge, aj, bj); judge.style.transform = `translateY(${(1 - bj) * 24}px)`
+      const [vOk, vDoubt] = judge.querySelectorAll('.verdict')
+      vOk.style.opacity = .3 + .7 * eo(ramp(vt, tOk - .2, tOk + .3)); vOk.style.borderColor = `rgba(143, 212, 154, ${.25 + .6 * ramp(vt, tOk - .2, tOk + .3)})`
+      vDoubt.style.opacity = .3 + .7 * eo(ramp(vt, tSin - .1, tSin + .4)); vDoubt.style.borderColor = `rgba(240, 201, 119, ${.25 + .6 * ramp(vt, tSin - .1, tSin + .4)})`
+      const gen = $('.ag.gen', el), bg = eo(ramp(vt, 1.1, 1.7)), ag = ramp(vt, tGen - .1, tGen + .3)
+      light(gen, ag, bg); gen.style.transform = `translateY(${(1 - bg) * 24}px)`
+      gen.querySelectorAll('.chips span').forEach((c, i) => appear(c, tGen + .8 + i * .35, 10))
+      // Liens en pointillés et impulsions qui circulent : question → spécialistes → juge → réponse ; chat → génération
+      const pulses = [...tc.map((a) => [a, a + .8]), ...tc.map(() => [tJu, tJu + .9]), [tOk, tOk + 1.1], [tGen, tGen + .9]]
+      const circles = el.querySelectorAll('.links circle')
+      st.paths.forEach(({ p, len }, i) => {
+        const [a, b] = pulses[i], loop = i < 3 && vt > b && vt < tJu ? ((vt - b) % 1.4) / 1.4 : -1
+        p.style.opacity = .12 + .7 * ramp(vt, a - .2, a + .2)
+        const k = loop >= 0 ? loop : (vt >= a && vt <= b ? ease(ramp(vt, a, b)) : -1), c = circles[i]
+        if (k < 0) { c.setAttribute('opacity', 0); return }
+        const pt = p.getPointAtLength(k * len)
+        c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('opacity', Math.min(1, 6 * k, 6 * (1 - k)))
+      })
+      $('.principle', el).style.opacity = .85 * eo(ramp(vt, tc[0], tc[0] + 1))
+    } else if (sc.id === 'valeur') {
+      const pillars = st.el.querySelectorAll('.pillar'), cuts = ['Des agents', 'Des sources', 'Des experts', 'Et un contrôle'].map((w) => cue(sc, w))
+      pillars.forEach((p, i) => { const a = cuts[i]; const k = eo(ramp(vt, a - .2, a + .5)); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * 26}px)` })
+      $('.note', st.el).style.opacity = eo(ramp(vt, sc.speech * .85, sc.speech * .85 + .8))
+    } else if (sc.id === 'signature') {
+      $('.paper', st.el).style.opacity = eo(ramp(lt, 0, .9))
+      const v0 = sc.voiceStart - sc.start
+      const seq = [['img', .5], ['h1', v0], ['.sig', v0 + .5], ['.tag1', v0 + cue(sc, 'La connaissance')], ['.tag2', v0 + cue(sc, 'La décision')]]
+      seq.forEach(([sel, a]) => { const e = $('.end ' + sel, st.el), k = eo(ramp(lt, a, a + .7)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 16}px)` })
+    }
+  }
+  // Badge « prototype » pendant la démonstration
+  const demo = TL.scenes.filter((s) => SCREEN[s.id])
+  $('#badge').style.opacity = Math.min(ramp(t, demo[0].start + .3, demo[0].start + 1), 1 - ramp(t, demo[demo.length - 1].end - .6, demo[demo.length - 1].end))
+  // Sous-titres, avec le nom d'Amine quand c'est lui qui parle (masqués quand le texte est déjà à l'écran)
+  const silent = TL.scenes.filter((s) => ['accroche', 'bilan', 'signature'].includes(s.id))
+  const sub = TL.subtitles.find((x) => t >= x.start && t < x.end)
+  const hidden = !sub || silent.some((s) => sub.start >= s.voiceStart - .01 && sub.start <= s.voiceStart + s.speech)
+  const subEl = $('#sub')
+  if (hidden) subEl.style.opacity = 0
+  else {
+    if (subEl.dataset.k !== sub.start + '') { subEl.dataset.k = sub.start; subEl.innerHTML = (sub.speaker === 'amine' ? `<span class="who">${AMINE_HEAD()}Amine</span>` : '') + sub.text }
+    subEl.style.opacity = Math.min(ramp(t, sub.start, sub.start + .15), 1 - ramp(t, sub.end - .15, sub.end))
+  }
+  $('#veil').style.opacity = Math.max(1 - ramp(t, 0, .6), ramp(t, TL.duration - .7, TL.duration))
+  return true
+}
+</script>
+</body>
+</html>

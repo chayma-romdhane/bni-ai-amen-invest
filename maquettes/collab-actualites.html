@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Actualités réglementaires · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .filters-panel { padding: 16px 20px; display: grid; gap: 12px; }
+  .filters-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .filters-row .field { gap: 4px; }
+  .filters-row .field label { font-size: 11.5px; }
+  .filters-row .select, .filters-row .input { height: 36px; font-size: 13px; width: auto; min-width: 150px; }
+  .filters-row .input[type="date"] { min-width: 140px; }
+  .filters-row .search { flex: 1 1 280px; background: var(--surface); max-width: none; }
+  .resultbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 14px; flex-wrap: wrap; }
+  .resultbar p { margin: 0; color: var(--ink-2); font-size: 13px; }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .ncard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .ncard .h3 { font-size: 18px; margin: 2px 0 0; }
+  .ncard p { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+  .ncard .impact { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-2); }
+  .ncard .impact b { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; margin-bottom: 2px; }
+  .dates { display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); }
+  .dates b { color: var(--ink-2); font-weight: 500; }
+  .ncard__foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-soft); display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ncard__foot .left { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+  .ar-title { font-family: var(--arabic); }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink-2); background: var(--surface-2); }
+  .more { display: grid; place-items: center; gap: 8px; margin-top: 22px; }
+  .more small { color: var(--ink-3); }
+  .list-title b { display: block; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .filters-row .select, .filters-row .input { flex: 1 1 140px; min-width: 0; } .filters-panel { padding: 14px 16px; } .ncard { padding: 16px; } }
+</style>
+</head>
+<body data-role="collaborateur" data-page="actualites">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:20px">
+        <div>
+          <span class="overline">Veille validée par le comité des risques</span>
+          <h1 class="h1">Actualités réglementaires</h1>
+          <p class="lead">Évolutions juridiques, fiscales et réglementaires intéressant Amen Invest. Seules les nouveautés validées par le comité des risques sont publiées ici.</p>
+        </div>
+      </section>
+
+      <div class="notice notice--demo" style="margin-bottom:18px"><svg class="i"><use href="#i-alert"/></svg><span>Les documents ci-dessous sont <b>fictifs</b> et créés pour la démonstration. Ils ne sont pas de véritables publications officielles : les liens « source officielle » ouvrent seulement le site de l’autorité concernée.</span></div>
+
+      <section class="panel filters-panel" aria-label="Recherche et filtres">
+        <div class="filters-row">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Rechercher par titre, résumé ou référence…" aria-label="Rechercher" /></label>
+        </div>
+        <div class="filters-row">
+          <div class="field"><label for="f-domain">Domaine</label><select class="select" id="f-domain"><option value="">Tous</option></select></div>
+          <div class="field"><label for="f-auth">Autorité</label><select class="select" id="f-auth"><option value="">Toutes</option></select></div>
+          <div class="field"><label for="f-type">Type de texte</label><select class="select" id="f-type"><option value="">Tous</option></select></div>
+          <div class="field"><label for="f-from">Publié du</label><input class="input" type="date" id="f-from" min="2025-01-01" max="2026-12-31" /></div>
+          <div class="field"><label for="f-to">au</label><input class="input" type="date" id="f-to" min="2025-01-01" max="2026-12-31" /></div>
+          <div class="field"><label for="f-sort">Tri</label><select class="select" id="f-sort"><option value="desc">Publication : plus récentes</option><option value="asc">Publication : plus anciennes</option></select></div>
+        </div>
+      </section>
+
+      <div class="resultbar">
+        <p id="count" role="status"></p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button class="textlink link-blue" id="reset" style="background:none;border:0;cursor:pointer;font-weight:500;font-size:12.5px" hidden>Effacer les filtres</button>
+          <div class="seg" role="group" aria-label="Affichage" id="view"><button aria-pressed="true" data-value="cards">Cartes</button><button aria-pressed="false" data-value="list">Liste</button></div>
+        </div>
+      </div>
+
+      <div id="results"></div>
+      <div class="empty panel" id="empty" hidden><p class="h3">Aucune actualité ne correspond</p><p style="margin:0">Élargissez la période ou retirez un filtre.</p></div>
+      <div class="more" id="more-wrap" hidden><button class="btn btn--ghost" id="more">Afficher plus d’actualités</button><small id="more-info"></small></div>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — documents fictifs ; aucune référence affichée n’est une publication officielle.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script>
+(function () {
+  const D = window.BNI_DATA, { ico } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const PAGE = 6
+  let shown = PAGE, view = 'cards'
+  const uniq = (k) => [...new Set(D.NEWS.map((n) => n[k]))]
+  $('f-domain').innerHTML += uniq('domain').map((d) => `<option value="${d}">${D.DOMAINS[d]}</option>`).join('')
+  $('f-auth').innerHTML += uniq('auth').map((a) => `<option value="${a}">${D.AUTH[a].name}</option>`).join('')
+  $('f-type').innerHTML += uniq('type').map((t) => `<option value="${t}">${D.TYPES[t]}</option>`).join('')
+
+  const title = (n) => n.lang === 'ar' ? `<span dir="rtl" lang="ar" class="ar-title">${n.title}</span>` : n.title
+  const source = (n) => D.AUTH[n.auth].url
+    ? `<a class="ext" href="${D.AUTH[n.auth].url}" target="_blank" rel="noopener">Source officielle : ${D.AUTH[n.auth].host}${ico('ext')}</a>`
+    : '<span>Document interne Amen Invest</span>'
+  const statusPill = (n) => `<span class="pill ${n.status === 'integre' ? 'pill--ok' : 'pill--info'}">${D.NEWS_STATUS[n.status]}</span>`
+
+  function card(n) {
+    return `<article class="ncard">
+      <div class="meta"><span class="auth">${D.AUTH[n.auth].name}</span><span class="sep"></span><span>${D.TYPES[n.type]}</span><span class="sep"></span><span>${D.DOMAINS[n.domain]}</span></div>
+      <h2 class="h3"><a href="collab-actualite-detail.html?id=${n.id}">${title(n)}</a></h2>
+      ${n.titleFr ? `<p class="small" style="color:var(--ink-3);margin-top:-4px">${n.titleFr}</p>` : ''}
+      <div class="dates"><span>Publication <b>${D.fmt(n.pub)}</b></span>${n.effect ? `<span>Date d’effet <b>${D.fmt(n.effect)}</b></span>` : '<span>Date d’effet non précisée</span>'}</div>
+      <p ${n.lang === 'ar' ? 'dir="rtl" lang="ar" class="ar-title"' : ''}>${n.summary}</p>
+      ${n.summaryFr ? `<p class="small">${n.summaryFr}</p>` : ''}
+      <div class="impact"><b>Impact potentiel pour Amen Invest</b>${n.impact}</div>
+      <div class="ncard__foot">
+        <div class="left">${statusPill(n)}<span class="tag">${n.lang === 'ar' ? 'Arabe' : 'Français'}</span><span class="demo-tag">Fictif</span>${source(n)}</div>
+        <a class="btn btn--ghost btn--sm" href="collab-actualite-detail.html?id=${n.id}">Consulter les détails</a>
+      </div>
+    </article>`
+  }
+  function listRows(items) {
+    return `<div class="panel table-wrap"><table class="data"><thead><tr><th>Publication</th><th>Titre</th><th>Domaine</th><th>Langue</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${items.map((n) => `
+      <tr><td class="muted nowrap">${D.fmt(n.pub)}${n.effect ? `<span class="sub">Effet ${D.fmt(n.effect)}</span>` : ''}</td>
+      <td class="list-title"><b>${title(n)}</b><span class="sub">${D.AUTH[n.auth].name} · ${D.TYPES[n.type]} · ${n.ref}</span></td>
+      <td class="muted nowrap">${D.DOMAINS[n.domain]}</td><td class="muted">${n.lang === 'ar' ? 'Arabe' : 'Français'}</td>
+      <td>${statusPill(n)}</td>
+      <td class="nowrap"><a class="btn btn--ghost btn--sm" href="collab-actualite-detail.html?id=${n.id}">Consulter les détails</a></td></tr>`).join('')}</tbody></table></div>`
+  }
+
+  function filtered() {
+    const t = $('f-text').value.trim().toLowerCase()
+    const v = (id) => $(id).value
+    return D.NEWS.filter((n) => (!t || [n.title, n.titleFr, n.summary, n.summaryFr, n.ref].join(' ').toLowerCase().includes(t))
+      && (!v('f-domain') || n.domain === v('f-domain')) && (!v('f-auth') || n.auth === v('f-auth')) && (!v('f-type') || n.type === v('f-type'))
+      && (!v('f-from') || n.pub >= v('f-from')) && (!v('f-to') || n.pub <= v('f-to')))
+      .sort((a, b) => a.pub.localeCompare(b.pub) * (v('f-sort') === 'asc' ? 1 : -1))
+  }
+  function render() {
+    const all = filtered(), items = all.slice(0, shown)
+    $('results').innerHTML = !items.length ? '' : view === 'cards' ? `<div class="cards">${items.map(card).join('')}</div>` : listRows(items)
+    $('empty').hidden = all.length > 0
+    $('count').textContent = `${all.length} nouveauté${all.length > 1 ? 's' : ''} validée${all.length > 1 ? 's' : ''} · ${Math.min(shown, all.length)} affichée${all.length > 1 ? 's' : ''}`
+    $('more-wrap').hidden = all.length <= shown
+    $('more-info').textContent = `${all.length - shown > 0 ? all.length - shown : 0} restante(s)`
+    const active = ['f-text', 'f-domain', 'f-auth', 'f-type', 'f-from', 'f-to'].some((id) => $(id).value)
+    $('reset').hidden = !active
+  }
+  ;['f-text', 'f-domain', 'f-auth', 'f-type', 'f-from', 'f-to', 'f-sort'].forEach((id) => $(id).addEventListener('input', () => { shown = PAGE; render() }))
+  $('more').addEventListener('click', () => {
+    const first = shown
+    shown += PAGE; render()
+    // le focus va sur le premier élément nouvellement affiché
+    document.querySelectorAll('#results .ncard a, #results tbody tr a')[first * (view === 'cards' ? 2 : 1)]?.focus()
+  })
+  $('reset').addEventListener('click', () => { ['f-text', 'f-domain', 'f-auth', 'f-type', 'f-from', 'f-to'].forEach((id) => ($(id).value = '')); shown = PAGE; render() })
+  $('view').addEventListener('change', (e) => { view = e.detail; render() })
+  render()
+})()
+</script>
+</body>
+</html>

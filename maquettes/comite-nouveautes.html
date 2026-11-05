@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nouveautés à valider · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+</head>
+<body data-role="comite" data-page="nouveautes">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:20px">
+        <div>
+          <span class="overline">Documentation</span>
+          <h1 class="h1">Nouveautés à valider</h1>
+          <p class="lead">Examinez chaque document détecté avant de l’intégrer à la base documentaire. Aucun document n’est publié ni utilisé par l’assistant sans la validation du comité.</p>
+        </div>
+      </section>
+      <div class="md md--wide">
+        <section class="panel" aria-labelledby="lt">
+          <div class="panel__head" style="padding-bottom:12px"><h2 class="h2" id="lt">Documents</h2><span class="small muted" id="count"></span></div>
+          <div class="tabs" role="tablist" id="tabs" style="margin-top:0">
+            <button role="tab" aria-selected="true" data-value="todo">À valider</button>
+            <button role="tab" aria-selected="false" data-value="analysis">En analyse</button>
+            <button role="tab" aria-selected="false" data-value="done">Traités</button>
+          </div>
+          <ul class="items" id="list"></ul>
+        </section>
+        <section class="panel detail" id="detail" aria-live="polite"></section>
+      </div>
+      <footer class="disclaimer"><span>Prototype BNI-AI — documents fictifs ; résumés, analyses d’impact et comparaisons simulés.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+
+<!-- Valider et intégrer -->
+<div class="overlay" id="m-validate" hidden role="dialog" aria-modal="true" aria-labelledby="mv-t">
+  <form class="modal" id="f-validate" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mv-t">Valider et intégrer ce document ?</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <div class="notice notice--info"><svg class="i"><use href="#i-db"/></svg><span>Le document sera intégré à la base documentaire du prototype, publié dans les actualités internes et rendu disponible dans les données simulées de l’assistant. La décision sera enregistrée à votre nom dans le journal d’audit.</span></div>
+      <p style="margin:0" id="mv-doc" class="strong"></p>
+      <div class="field"><label for="mv-c">Commentaire de décision (facultatif)</label><textarea class="textarea" id="mv-c" rows="3"></textarea></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--primary"><svg class="i"><use href="#i-check"/></svg>Valider et intégrer</button></div>
+  </form>
+</div>
+<!-- Refuser -->
+<div class="overlay" id="m-refuse" hidden role="dialog" aria-modal="true" aria-labelledby="mr-t">
+  <form class="modal" id="f-refuse" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mr-t">Refuser ce document</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <p style="margin:0;color:var(--ink-2)">Le document ne sera ni publié ni intégré. Le motif est obligatoire et conservé dans le journal d’audit.</p>
+      <div class="field"><label for="mr-c">Motif du refus</label><textarea class="textarea" id="mr-c" rows="3" aria-describedby="mr-err"></textarea><span class="error" id="mr-err" hidden></span></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--danger">Refuser le document</button></div>
+  </form>
+</div>
+<!-- Demander des modifications -->
+<div class="overlay" id="m-changes" hidden role="dialog" aria-modal="true" aria-labelledby="mc-t">
+  <form class="modal" id="f-changes" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mc-t">Demander des modifications</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <p style="margin:0;color:var(--ink-2)">Le document repasse « en cours d’analyse » pour correction des métadonnées, du résumé ou de l’analyse d’impact.</p>
+      <div class="field"><label for="mc-c">Modifications attendues</label><textarea class="textarea" id="mc-c" rows="3" aria-describedby="mc-err"></textarea><span class="error" id="mc-err" hidden></span></div>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--navy">Envoyer la demande</button></div>
+  </form>
+</div>
+
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, D = window.BNI_DATA, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const GROUP = { todo: ['en_attente_validation'], analysis: ['detecte', 'en_analyse'], done: ['refuse', 'integre', 'valide'] }
+  let docs = K.docs()
+  let selected = new URLSearchParams(location.search).get('id')
+  let tab = selected ? Object.keys(GROUP).find((g) => GROUP[g].includes((docs.find((d) => d.id === selected) || {}).status)) || 'todo' : 'todo'
+  let compare = false
+
+  function renderList() {
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.value === tab)))
+    const items = docs.filter((d) => GROUP[tab].includes(d.status))
+    if (!items.some((d) => d.id === selected)) selected = items[0]?.id || selected
+    $('list').innerHTML = items.map((d) => `<li><button class="item" data-id="${d.id}" aria-current="${d.id === selected}">
+      <span class="line"><span>${D.AUTH[d.auth].name}</span><span>détecté le ${D.fmt(d.detected, { day: 'numeric', month: 'short' })}</span></span>
+      <b>${esc(d.title)}</b>${K.pill(K.DOC_STATUS, d.status)}</button></li>`).join('') || '<li class="empty">Aucun document dans cette catégorie.</li>'
+    $('count').textContent = `${docs.filter((d) => d.status === 'en_attente_validation').length} à valider`
+  }
+
+  function renderDetail() {
+    const d = docs.find((x) => x.id === selected)
+    if (!d) { $('detail').innerHTML = '<div class="empty"><p class="h3">Aucun document sélectionné</p></div>'; return }
+    const a = D.AUTH[d.auth]
+    const canDecide = d.status === 'en_attente_validation'
+    const decided = d.decidedBy ? `<section>${d.status === 'refuse' ? `<div class="notice notice--risk">${ico('alert')}<span><b>Refusé par ${d.decidedBy} le ${d.decidedAt}.</b> Motif : ${esc(d.refusal)}</span></div>`
+      : d.status === 'integre' ? `<div class="notice notice--ok">${ico('check')}<span><b>Validé et intégré par ${d.decidedBy} le ${d.decidedAt}.</b> Publié dans les actualités internes et disponible pour l’assistant (démonstration). <a class="link-blue" href="collab-actualite-detail.html?id=${d.id}&role=comite">Voir la fiche publiée</a></span></div>`
+      : `<div class="notice notice--warn">${ico('edit')}<span><b>Modifications demandées par ${d.decidedBy} le ${d.decidedAt}.</b> ${esc(d.changesAsked)}</span></div>`}</section>` : ''
+    $('detail').innerHTML = `
+      <header class="detail__head"><div><span class="eyebrow">${d.ref} · dossier détaillé</span><h2 class="h2">${esc(d.title)}</h2></div>${K.pill(K.DOC_STATUS, d.status)}</header>
+      ${decided}
+      <section><dl class="kv">
+        <dt>Source</dt><dd>${a.name}${a.url ? ` · <a class="ext" href="${a.url}" target="_blank" rel="noopener">${a.host}${ico('ext')}</a>` : ' · document interne'}</dd>
+        <dt>Type de document</dt><dd>${D.TYPES[d.type]}</dd>
+        <dt>Date de publication</dt><dd>${D.fmt(d.pub, { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
+        <dt>Date de détection</dt><dd>${D.fmt(d.detected, { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
+        <dt>Domaine</dt><dd>${D.DOMAINS[d.domain]}</dd>
+        <dt>Langue</dt><dd>${d.lang === 'ar' ? 'Arabe' : 'Français'}</dd>
+        <dt>Statut actuel</dt><dd>${K.DOC_STATUS[d.status][0]}</dd>
+      </dl></section>
+      <section><h3>Résumé généré <span class="demo-tag">simulé</span></h3><p>${esc(d.summary)}</p></section>
+      <section><h3>Analyse d’impact proposée <span class="demo-tag">simulée</span></h3><p>${esc(d.impact)}</p></section>
+      <section><h3>Changements identifiés</h3>${d.changes.length ? `<ul>${d.changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : '<p class="muted">Analyse non terminée.</p>'}</section>
+      <section><h3>Documents similaires</h3>${d.similar.length ? `<ul>${d.similar.map((id) => { const n = D.NEWS.find((x) => x.id === id); return `<li><a class="link-blue" href="collab-actualite-detail.html?id=${id}&role=comite">${esc(n.titleFr || n.title)}</a> <span class="muted small">· ${n.ref}</span></li>` }).join('')}</ul>` : '<p class="muted">Aucun document similaire identifié.</p>'}</section>
+      <section><h3>Versions précédentes</h3>${d.previous ? `<p>${d.previous.label} — ${d.previous.ref}, ${D.fmt(d.previous.date)}</p>
+        ${!d.diff.length ? '<p class="small muted" style="margin-top:8px">Comparaison détaillée non disponible pour ce document.</p>' : ''}<button class="btn btn--ghost btn--sm" id="cmp" ${d.diff.length ? '' : 'hidden'} style="margin-top:10px" aria-expanded="${compare}">${ico('copy')}${compare ? 'Masquer la comparaison' : 'Comparer avec la nouvelle version'}</button>
+        ${compare ? `<div class="table-wrap" style="margin-top:14px"><table class="diff"><thead><tr><th>Disposition</th><th>${d.previous.ref}</th><th>${d.ref}</th></tr></thead><tbody>${d.diff.map(([k, o, n]) => `<tr><td>${esc(k)}</td><td class="old">${esc(o)}</td><td class="new">${esc(n)}</td></tr>`).join('')}</tbody></table><p class="small muted" style="margin-top:8px">Comparaison simulée sur des textes fictifs.</p></div>` : ''}`
+        : '<p class="muted">Aucune version antérieure identifiée.</p>'}</section>
+      <div class="decision">
+        ${a.url ? `<a class="btn btn--quiet" href="${a.url}" target="_blank" rel="noopener">${ico('ext')}Consulter le document</a>` : `<button class="btn btn--quiet" data-toast="Document interne : consultation simulée dans le prototype">${ico('file')}Consulter le document</button>`}
+        <span class="spacer"></span>
+        ${canDecide ? `<button class="btn btn--ghost" data-act="changes">${ico('edit')}Demander des modifications</button>
+        <button class="btn btn--danger" data-act="refuse">Refuser</button>
+        <button class="btn btn--primary" data-act="validate">${ico('check')}Valider et intégrer</button>` : '<span class="small muted">Aucune décision possible dans ce statut.</span>'}
+      </div>`
+  }
+  function render() { docs = K.docs(); renderList(); renderDetail(); K.refreshNav() }
+
+  $('list').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; selected = b.dataset.id; compare = false; history.replaceState(null, '', '?id=' + selected); render(); if (innerWidth < 1100) $('detail').scrollIntoView() })
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.value; selected = null; render() })
+  $('detail').addEventListener('click', (e) => {
+    if (e.target.closest('#cmp')) { compare = !compare; renderDetail(); return $('cmp').focus() }
+    const act = e.target.closest('[data-act]')?.dataset.act
+    if (act) { ['mr-err', 'mc-err'].forEach((id) => ($(id).hidden = true)); ['mr-c', 'mc-c'].forEach((id) => $(id).setAttribute('aria-invalid', 'false')); $('mv-doc').textContent = docs.find((d) => d.id === selected).title; openModal({ validate: 'm-validate', refuse: 'm-refuse', changes: 'm-changes' }[act]) }
+  })
+  const required = (ta, err, msg) => {
+    if (ta.value.trim()) return true
+    err.hidden = false; err.innerHTML = `${ico('alert')}${msg}`; ta.setAttribute('aria-invalid', 'true'); ta.focus(); return false
+  }
+  $('f-validate').addEventListener('submit', (e) => {
+    e.preventDefault(); K.actions.integrate(selected, $('mv-c').value.trim()); closeModal($('m-validate'))
+    toast('Document validé et intégré à la base (démonstration)'); tab = 'done'; render()
+  })
+  $('f-refuse').addEventListener('submit', (e) => {
+    e.preventDefault(); if (!required($('mr-c'), $('mr-err'), 'Le motif du refus est obligatoire.')) return
+    K.actions.refuseDoc(selected, $('mr-c').value.trim()); $('mr-err').hidden = true; closeModal($('m-refuse'))
+    toast('Document refusé — décision enregistrée'); tab = 'done'; render()
+  })
+  $('f-changes').addEventListener('submit', (e) => {
+    e.preventDefault(); if (!required($('mc-c'), $('mc-err'), 'Précisez les modifications attendues.')) return
+    K.actions.askChanges(selected, $('mc-c').value.trim()); $('mc-err').hidden = true; closeModal($('m-changes'))
+    toast('Modifications demandées — document repassé en analyse'); tab = 'analysis'; render()
+  })
+  render()
+})()
+</script>
+</body>
+</html>

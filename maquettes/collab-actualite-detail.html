@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Détail d’une actualité · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .content { max-width: 1120px; }
+  .doc-head .h1 { font-size: 32px; max-width: 820px; }
+  .doc-head .ar { font-family: var(--arabic); font-size: 30px; line-height: 1.6; }
+  .doc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .doc section + section { border-top: 1px solid var(--line-soft); }
+  .doc section { padding: 20px 24px; }
+  .doc h2 { font-family: var(--serif); font-weight: 500; font-size: 18px; color: var(--navy); margin: 0 0 10px; }
+  .doc p { margin: 0; color: var(--ink); line-height: 1.65; }
+  .doc ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink); line-height: 1.55; }
+  .facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .facts div { padding: 11px 20px; border-top: 1px solid var(--line-soft); }
+  .facts div:first-child { border-top: 0; }
+  .facts dt { font-size: 12px; color: var(--ink-3); }
+  .facts dd { margin: 2px 0 0; color: var(--ink); font-weight: 500; font-size: 13.5px; }
+  .aside-actions { padding: 16px 20px; border-top: 1px solid var(--line-soft); display: grid; gap: 8px; }
+  .used { list-style: none; margin: 0; padding: 0; }
+  .used li + li { border-top: 1px solid var(--line-soft); }
+  .used a { display: block; padding: 10px 0; color: var(--blue); font-size: 13.5px; }
+  .used a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 960px) { .doc { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .doc section { padding: 16px; } .facts div, .aside-actions { padding-left: 16px; padding-right: 16px; } .doc-head .h1 { font-size: 26px; } }
+</style>
+</head>
+<!-- Page commune : l’interface suit le rôle connecté (?role=… ou session), voir bni.js -->
+<body data-role="auto" data-page="actualites" data-page-comite="veille">
+<div class="app">
+  <div class="main">
+    <main class="content" id="page"></main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script>
+(function () {
+  const D = window.BNI_DATA, { ico } = window.BNI
+  const id = new URLSearchParams(location.search).get('id') || 'nov-1'
+  const n = D.NEWS.find((x) => x.id === id)
+  const page = document.getElementById('page')
+  const isCollab = document.body.dataset.role === 'collaborateur'
+  const back = isCollab ? ['collab-actualites.html', 'Actualités réglementaires'] : ['comite-veille.html', 'Veille réglementaire']
+  if (!n) {
+    page.innerHTML = `<div class="empty panel"><p class="h3">Document introuvable</p><p style="margin:0 0 14px">Ce document n’existe pas ou n’est pas encore validé par le comité des risques.</p><a class="btn btn--ghost" href="${back[0]}">Retour : ${back[1]}</a></div>`
+    return
+  }
+  const auth = D.AUTH[n.auth]
+  const ar = n.lang === 'ar'
+  const list = (arr, empty) => arr && arr.length ? `<ul ${ar && arr.some((x) => /[؀-ۿ]/.test(x)) ? '' : ''}>${arr.map((x) => `<li ${/[؀-ۿ]/.test(x) ? 'dir="rtl" lang="ar" class="ar"' : ''}>${x}</li>`).join('')}</ul>` : `<p class="muted">${empty}</p>`
+  const usedIn = D.QUESTIONS.filter((q) => q.answer.sources.some((s) => s.newsId === n.id))
+  document.title = `${n.titleFr || n.title} · BNI-AI (maquette)`
+
+  page.innerHTML = `
+    <nav class="crumbs" aria-label="Fil d’Ariane"><a href="${back[0]}">${back[1]}</a>${ico('chev')}<span>${n.ref}</span></nav>
+    <header class="page-head doc-head">
+      <div>
+        <div class="meta" style="margin-bottom:8px"><span class="auth">${auth.name}</span><span class="sep"></span><span>${D.TYPES[n.type]}</span><span class="sep"></span><span>${D.DOMAINS[n.domain]}</span><span class="demo-tag">Document fictif</span></div>
+        <h1 class="h1 ${ar ? 'ar' : ''}" ${ar ? 'dir="rtl" lang="ar"' : ''}>${n.title}</h1>
+        ${n.titleFr ? `<p class="lead" style="margin-top:6px">${n.titleFr} — titre traduit à titre indicatif</p>` : ''}
+      </div>
+    </header>
+    <div class="doc">
+      <article class="panel">
+        <section><h2>Résumé</h2><p ${ar ? 'dir="rtl" lang="ar" class="ar"' : ''}>${n.summary}</p>${n.summaryFr ? `<p class="muted" style="margin-top:8px">${n.summaryFr}</p>` : ''}</section>
+        <section><h2>Changements identifiés</h2>${list(n.changes, 'Aucun changement identifié.')}</section>
+        <section><h2>Articles concernés</h2>${list(n.articles, 'Aucun article spécifique identifié.')}</section>
+        <section><h2>Conséquences métier pour Amen Invest</h2><p style="margin-bottom:10px">${n.impact}</p>${list(n.consequences, '')}</section>
+        <section><h2>Références</h2>${list([n.ref], '')}</section>
+        ${isCollab && usedIn.length ? `<section><h2>Cité dans vos questions</h2><ul class="used">${usedIn.map((q) => `<li><a href="collab-assistant.html?conv=${q.id}" ${/[؀-ۿ]/.test(q.q) ? 'dir="rtl" lang="ar" class="ar"' : ''}>${q.q}</a></li>`).join('')}</ul></section>` : ''}
+      </article>
+      <aside class="panel" aria-label="Informations du document">
+        <dl class="facts">
+          <div><dt>Statut</dt><dd><span class="pill ${n.status === 'integre' ? 'pill--ok' : 'pill--info'}">${D.NEWS_STATUS[n.status]}</span></dd></div>
+          <div><dt>Autorité émettrice</dt><dd>${auth.name}</dd></div>
+          <div><dt>Type de texte</dt><dd>${D.TYPES[n.type]}</dd></div>
+          <div><dt>Référence</dt><dd>${n.ref}</dd></div>
+          <div><dt>Date de publication</dt><dd>${D.fmt(n.pub, { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>
+          <div><dt>Date d’effet</dt><dd>${n.effect ? D.fmt(n.effect, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Non précisée'}</dd></div>
+          <div><dt>Domaine</dt><dd>${D.DOMAINS[n.domain]}</dd></div>
+          <div><dt>Langue</dt><dd>${ar ? 'Arabe' : 'Français'}</dd></div>
+          <div><dt>Validation</dt><dd>${n.validated}</dd></div>
+        </dl>
+        <div class="aside-actions">
+          ${auth.url ? `<a class="btn btn--ghost" href="${auth.url}" target="_blank" rel="noopener">${ico('ext')}Site de l’autorité (${auth.host})</a>` : '<span class="small muted">Document interne : pas de source publique.</span>'}
+          ${isCollab ? `<a class="btn btn--primary" href="collab-assistant.html?nouvelle=1">${ico('chat')}Poser une question à l’assistant</a>` : ''}
+          <p class="small muted" style="margin:4px 0 0">Le lien vers l’autorité ouvre son site officiel ; le document affiché ici est fictif et n’y figure pas.</p>
+        </div>
+      </aside>
+    </div>
+    <footer class="disclaimer"><span>Prototype BNI-AI — document de démonstration ; références et articles fictifs.</span><span>Amen Invest · usage interne</span></footer>`
+})()
+</script>
+</body>
+</html>

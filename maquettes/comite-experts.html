@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gestion des experts · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+</head>
+<body data-role="comite" data-page="experts">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Expertise</span>
+          <h1 class="h1">Gestion des experts</h1>
+          <p class="lead">Répertoire des experts actifs pouvant recevoir des demandes d’expertise approuvées par le comité.</p>
+        </div>
+      </section>
+      <div class="notice notice--warn" id="pending-note" hidden style="margin-bottom:18px"><svg class="i"><use href="#i-clock"/></svg><span id="pending-text"></span></div>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Experts</h2>
+        <div class="toolbar">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Nom ou e-mail…" aria-label="Rechercher un expert" /></label>
+          <div class="chips" role="group" aria-label="Spécialité" id="f-spec"><button aria-pressed="true" data-value="">Toutes spécialités</button><button aria-pressed="false" data-value="juridique">Juridique</button><button aria-pressed="false" data-value="fiscal">Fiscale</button></div>
+        </div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Nom</th><th>Spécialité</th><th>E-mail</th><th>Statut</th><th class="num">Demandes en cours</th><th class="num">Réponses traitées</th><th><span class="sr-only">Détail</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucun expert ne correspond</p></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — experts et activité fictifs.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="drawer-wrap" id="d-expert" hidden>
+  <div class="drawer-overlay" data-close></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="de-t">
+    <div class="drawer__head"><div><span class="eyebrow">Fiche expert</span><h2 class="h2" id="de-t" style="margin-top:4px"></h2></div><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="drawer__body" id="de-body"></div>
+  </aside>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, D = window.BNI_DATA, { openModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  let spec = ''
+  const pending = K.accounts().filter((a) => a.status === 'en_attente')
+  if (pending.length) {
+    $('pending-note').hidden = false
+    $('pending-text').innerHTML = `${pending.length} compte${pending.length > 1 ? 's' : ''} expert en attente (${pending.map((a) => a.name).join(', ')}) : non sélectionnable${pending.length > 1 ? 's' : ''} tant que le comité n’a pas accepté la demande. <a class="link-blue" href="comite-comptes-experts.html">Examiner</a>`
+  }
+  function render() {
+    const t = $('f-text').value.trim().toLowerCase()
+    const list = K.experts().filter((e) => (!spec || e.specialty === spec) && (!t || (e.name + ' ' + e.email).toLowerCase().includes(t)))
+    $('rows').innerHTML = list.map((e) => `<tr><td class="strong">${e.name}${e.isNew ? ' <span class="pill pill--info" style="margin-left:6px">Nouveau</span>' : ''}</td><td>${e.specialty === 'fiscal' ? 'Fiscale' : 'Juridique'}</td><td class="muted">${e.email}</td>
+      <td><span class="pill pill--ok">Actif</span></td><td class="num">${e.open}</td><td class="num">${e.done}</td>
+      <td class="nowrap"><button class="btn btn--ghost btn--sm" data-expert="${e.id}">Voir le détail</button></td></tr>`).join('')
+    $('empty').hidden = list.length > 0
+  }
+  $('f-spec').addEventListener('change', (e) => { spec = e.detail; render() })
+  $('f-text').addEventListener('input', render)
+  $('rows').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-expert]')
+    if (!b) return
+    const e = K.experts().find((x) => x.id === b.dataset.expert)
+    const reqs = K.reqs().filter((r) => r.expertId === e.id)
+    $('de-t').textContent = e.name
+    $('de-body').innerHTML = `
+      <dl class="kv"><dt>Spécialité</dt><dd>${e.specialty === 'fiscal' ? 'Fiscale' : 'Juridique'}</dd><dt>E-mail</dt><dd>${e.email}</dd><dt>Statut</dt><dd><span class="pill pill--ok">Actif</span></dd><dt>Actif depuis</dt><dd>${e.since}</dd>
+      <dt>Demandes en cours</dt><dd>${e.open}</dd><dt>Réponses traitées</dt><dd>${e.done}</dd></dl>
+      <div><span class="label">Activité récente</span>
+      ${reqs.length ? `<ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:8px;font-size:13.5px">${reqs.map((r) => `<li><a class="link-blue" href="comite-expertises.html?ref=${r.ref}">${r.ref}</a> — ${r.question}<br><span class="small muted">${D.EXP_STATUS[r.status][0]} · ${r.who}</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:6px 0 0">Aucune demande dans les données de démonstration.</p>'}</div>
+      <p class="small muted" style="margin:0">Le nombre de réponses traitées inclut l’historique antérieur au prototype (valeur fictive).</p>`
+    openModal('d-expert')
+  })
+  render()
+})()
+</script>
+</body>
+</html>

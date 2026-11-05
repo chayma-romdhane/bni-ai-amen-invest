@@ -1,0 +1,87 @@
+/* BNI-AI — pages d'authentification (lot 1) */
+
+.auth { display: grid; grid-template-columns: minmax(360px, 44%) minmax(0, 1fr); min-height: 100vh; }
+
+/* Panneau de marque (fond marine : logo blanc) */
+.auth__brand {
+  background: var(--navy); color: #fff; padding: 44px 56px; display: flex; flex-direction: column; gap: 40px;
+  position: sticky; top: 0; height: 100vh;
+}
+.auth__brand img { height: 40px; width: auto; align-self: flex-start; }
+.auth__brand .h1 { color: #fff; font-size: 40px; margin-top: auto; }
+.auth__brand .tagline { font-family: var(--serif); font-size: 19px; color: rgba(255,255,255,.82); margin: 10px 0 0; line-height: 1.45; max-width: 440px; }
+.auth__points { list-style: none; margin: 0; padding: 0; max-width: 440px; }
+.auth__points li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.12); font-size: 13.5px; color: rgba(255,255,255,.78); line-height: 1.5; }
+.auth__points li:last-child { border-bottom: 1px solid rgba(255,255,255,.12); }
+.auth__points .i { width: 18px; height: 18px; color: #9FB4E0; margin-top: 1px; }
+.auth__points b { color: #fff; font-weight: 500; }
+.auth__legal { margin-top: auto; font-size: 12px; color: rgba(255,255,255,.55); }
+
+/* Colonne formulaire */
+.auth__main { display: flex; flex-direction: column; background: var(--surface); }
+.auth__top { display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.auth__body { flex: 1; display: grid; place-items: center; padding: 48px 40px; }
+.auth__form { width: min(440px, 100%); display: grid; gap: 22px; }
+.auth__form .h1 { font-size: 30px; }
+.auth__form .lead { margin-top: 6px; }
+.auth__foot { padding: 18px 40px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.pw { position: relative; }
+.pw .input { padding-right: 46px; }
+.pw button { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--ink-3); }
+.pw button:hover { background: var(--paper); color: var(--ink); }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn--block { width: 100%; height: 44px; font-size: 14.5px; }
+.textlink { color: var(--blue); font-weight: 500; font-size: 13.5px; background: none; border: 0; padding: 0; cursor: pointer; }
+.textlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.center { text-align: center; color: var(--ink-2); font-size: 13.5px; margin: 0; }
+
+/* Comptes de démonstration */
+.demo-box { border: 1px dashed #CFC6B6; border-radius: var(--radius); background: var(--surface-2); padding: 16px 18px; }
+.demo-box__head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.demo-box__head span { font-size: 12px; color: var(--ink-3); }
+.demo-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.demo-list li + li { border-top: 1px solid var(--line-soft); }
+.demo-list button { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 9px 4px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 6px; }
+.demo-list button:hover { background: var(--paper); }
+.demo-list .avatar { width: 30px; height: 30px; font-size: 11px; }
+.demo-list b { display: block; font-weight: 500; font-size: 13.5px; color: var(--ink); }
+.demo-list small { font-size: 12px; color: var(--ink-3); }
+.demo-list .i { width: 16px; height: 16px; color: var(--ink-3); }
+.demo-box p { margin: 10px 0 0; font-size: 12px; color: var(--ink-3); }
+.demo-box code { font-size: 12px; background: var(--surface); border: 1px solid var(--line); padding: 0 5px; border-radius: 4px; color: var(--ink-2); }
+
+/* Choix du type de compte */
+.choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.choice label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 16px 18px; cursor: pointer; transition: background var(--ease); }
+.choice label + label { border-left: 1px solid var(--line); }
+.choice label:hover { background: var(--surface-2); }
+.choice input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--navy); }
+.choice b { display: block; font-weight: 500; color: var(--ink); }
+.choice small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-3); line-height: 1.4; }
+.choice label:has(input:checked) { background: var(--blue-100); box-shadow: inset 0 -3px 0 var(--navy); }
+.radio-row { display: flex; gap: 20px; flex-wrap: wrap; }
+
+/* Résultat (inscription) */
+.result { display: grid; gap: 16px; }
+.result__icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok); }
+.result__icon.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.result__icon .i { width: 24px; height: 24px; }
+.facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; font-size: 13.5px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.facts dt { color: var(--ink-3); }
+.facts dd { margin: 0; color: var(--ink); font-weight: 500; }
+
+@media (max-width: 960px) {
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  .auth__brand { display: none; }
+  .auth__top { display: flex; }
+  .auth__body { padding: 32px 20px; place-items: start center; }
+  .auth__foot { padding: 16px 20px; }
+}
+@media (max-width: 560px) {
+  .choice { grid-template-columns: minmax(0, 1fr); }
+  .choice label + label { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* Titre recevant le focus après un changement d’état : pas de contour décoratif */
+.result h2[tabindex="-1"]:focus { outline: none; }

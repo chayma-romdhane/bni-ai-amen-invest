@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>BNI-AI — composition vidéo v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<style>
+  /* Composition déterministe : render(t) fixe l'état de chaque élément ; aucune animation CSS. */
+  :root { --navy: #012958; --navy-deep: #001a3d; --blue: #1E3B89; --green: #15771F; --green-logo: #229538; --mist: #9FB4E0; --pale: #C9D5EC; --paper: #F7F5F0; --mint: #8fd49a;
+    --serif: 'Source Serif 4', Georgia, serif; --sans: 'IBM Plex Sans', 'Segoe UI', sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: var(--sans); color: #fff;
+    background: radial-gradient(120% 90% at 70% 10%, #0b3a78 0%, var(--navy) 45%, var(--navy-deep) 100%); }
+  #grid { position: absolute; inset: 0; opacity: .06; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  /* Écran du prototype dans une fenêtre flottante */
+  .vp { position: absolute; left: 258px; top: 138px; width: 1404px; height: 790px; border-radius: 14px; overflow: hidden; background: #fff;
+    box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
+  .win { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .win img { position: absolute; inset: 0; width: 1920px; height: 1080px; opacity: 0; }
+  .ov { position: absolute; inset: 0; pointer-events: none; }
+  .hl { position: absolute; border-radius: 10px; box-shadow: 0 0 0 3px var(--green-logo), 0 0 0 3000px rgba(1, 26, 61, .34); opacity: 0; }
+  .hl.warn { box-shadow: 0 0 0 3px #d9822b, 0 0 0 3000px rgba(1, 26, 61, .34); }
+  .lbl { position: absolute; background: var(--navy); color: #fff; font: 500 22px/1 var(--sans); padding: 11px 16px 12px; border-radius: 8px; white-space: nowrap; opacity: 0;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
+  .lbl b { color: #8fd49a; font-weight: 600; margin-right: 8px; }
+  .cursor { position: absolute; width: 30px; height: 40px; opacity: 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); }
+  .ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 3px solid var(--green-logo); opacity: 0; }
+  .kicker { position: absolute; left: 258px; top: 56px; }
+  .kicker small { display: block; font: 600 16px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); }
+  .kicker strong { display: block; margin-top: 10px; font: 500 36px/1.1 var(--serif); color: #fff; }
+  #badge { position: absolute; right: 258px; top: 70px; font: 500 17px/1 var(--sans); color: var(--pale); border: 1px solid rgba(201, 213, 236, .35); border-radius: 30px; padding: 10px 18px; opacity: 0; }
+  #badge i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0a53a; margin-right: 10px; vertical-align: 1px; }
+  #sub { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); max-width: 1500px; text-align: center; font: 500 29px/1.3 var(--sans); color: #fff;
+    background: rgba(0, 16, 40, .8); padding: 9px 24px 11px; border-radius: 10px; opacity: 0; }
+  #veil { position: absolute; inset: 0; background: #000; opacity: 0; }
+  /* Scènes typographiques */
+  .hook { position: absolute; left: 0; right: 0; top: 380px; text-align: center; font: 500 78px/1.18 var(--serif); }
+  .hook span { display: inline-block; opacity: 0; }
+  .hook .line { display: block; opacity: 1; }
+  .rule { position: absolute; height: 3px; background: var(--green-logo); border-radius: 2px; }
+  .card { position: absolute; left: 0; top: 0; width: 380px; padding: 22px 24px 24px; background: #fff; color: #1b2433; border-radius: 12px; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6); transform-origin: 50% 50%; }
+  .card .t { font: 600 13px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); }
+  .card .t em { font-style: normal; color: #8a93a3; margin-left: 8px; letter-spacing: .04em; }
+  .card h4 { margin-top: 12px; font: 500 23px/1.25 var(--serif); color: var(--navy); }
+  .card .l { margin-top: 14px; height: 8px; border-radius: 4px; background: #e8ebf0; }
+  .card .l + .l { margin-top: 8px; width: 78%; }
+  .card .tag { position: absolute; right: 16px; bottom: 16px; font: 500 11px/1 var(--sans); color: #8a93a3; border: 1px solid #dde1e7; border-radius: 4px; padding: 4px 6px; }
+  .statements { position: absolute; left: 150px; top: 330px; width: 640px; }
+  .statements p { font: 500 50px/1.2 var(--serif); opacity: 0; margin-bottom: 26px; }
+  .statements small { display: block; font: 600 16px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); margin-bottom: 30px; opacity: 0; }
+  .brand { position: absolute; left: 0; right: 0; top: 330px; text-align: center; opacity: 0; }
+  .brand img { height: 66px; }
+  .brand h1 { margin-top: 34px; font: 600 150px/1 var(--serif); letter-spacing: -.01em; }
+  .brand p { margin-top: 22px; font: 400 36px/1.2 var(--sans); color: var(--pale); letter-spacing: .02em; }
+  .pillars { position: absolute; left: 150px; right: 150px; top: 330px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; }
+  .pillar { opacity: 0; border-top: 2px solid rgba(201, 213, 236, .3); padding-top: 30px; }
+  .pillar svg { width: 54px; height: 54px; stroke: #8fd49a; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pillar h3 { margin-top: 26px; font: 500 40px/1.1 var(--serif); }
+  .pillar p { margin-top: 14px; font: 400 25px/1.45 var(--sans); color: var(--pale); }
+  .note { position: absolute; left: 150px; right: 150px; top: 780px; font: 400 21px/1.5 var(--sans); color: var(--mist); border-left: 3px solid #e0a53a; padding-left: 18px; opacity: 0; }
+  /* Centralisation : schéma de principe */
+  .flow { position: absolute; inset: 0; }
+  .flow svg { position: absolute; inset: 0; }
+  .flow path { fill: none; stroke: rgba(201, 213, 236, .35); stroke-width: 2; }
+  .flow circle { fill: #8fd49a; }
+  .node { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: 12px; opacity: 0;
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(201, 213, 236, .28); font: 500 23px/1.2 var(--sans); }
+  .node svg { width: 30px; height: 30px; flex: none; stroke: #8fd49a; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; position: static; }
+  .node.valid { background: rgba(21, 119, 31, .16); border-color: rgba(143, 212, 154, .55); flex-direction: column; justify-content: center; gap: 6px; text-align: center; }
+  .node.base { background: #fff; color: var(--navy); border: 0; border-top: 6px solid var(--green-logo); flex-direction: column; justify-content: center; gap: 8px; text-align: center;
+    box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .6); }
+  .node b { font: 600 27px/1.15 var(--serif); }
+  .node.base b { font-size: 34px; }
+  .node small { font: 400 18px/1.35 var(--sans); color: var(--pale); }
+  .node.base small { color: #4a5568; }
+  .flow .col { position: absolute; top: 230px; font: 600 15px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); opacity: 0; }
+  .flow .principle { position: absolute; right: 150px; bottom: 140px; font: 400 16px/1 var(--sans); color: var(--mist); opacity: 0; }
+  /* Équipe d'agents IA (simulés) : dans l'assistant, puis agents des modules, sans lien avec l'assistant */
+  .team .grp { position: absolute; font: 600 15px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); opacity: 0; }
+  .team svg.links { position: absolute; inset: 0; }
+  .team svg.links path { fill: none; stroke: rgba(143, 212, 154, .8); stroke-width: 2; stroke-dasharray: 6 8; }
+  .team svg.links circle { fill: var(--mint); }
+  .chat { position: absolute; left: 150px; top: 250px; width: 410px; height: 460px; border-radius: 16px; background: #fff; color: var(--navy); opacity: 0; overflow: hidden;
+    box-shadow: 0 30px 60px -26px rgba(0, 0, 0, .6); }
+  .chat header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; background: var(--navy); color: #fff; font: 600 22px/1 var(--sans); }
+  .chat header i { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+  .chat header em { margin-left: auto; font: 600 12px/1 var(--sans); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #f0c977; border: 1px solid rgba(224, 165, 58, .6); border-radius: 4px; padding: 4px 6px; }
+  .msg { position: absolute; left: 22px; right: 22px; opacity: 0; display: flex; }
+  .msg.me { top: 92px; justify-content: flex-end; }
+  .msg.me p { max-width: 300px; background: var(--blue); color: #fff; border-radius: 16px 16px 4px 16px; padding: 14px 18px; font: 400 21px/1.35 var(--sans); }
+  .msg.wait, .msg.bot { top: 270px; }
+  .msg.wait p, .msg.bot p { background: #eef2f8; border-radius: 16px 16px 16px 4px; padding: 14px 18px; font: 400 20px/1.35 var(--sans); }
+  .msg.wait i { display: inline-block; width: 9px; height: 9px; margin: 0 3px; border-radius: 50%; background: var(--blue); }
+  .msg.bot p { border-left: 4px solid var(--green-logo); }
+  .msg.bot b { display: block; font-weight: 600; color: var(--green); }
+  .ag { position: absolute; width: 420px; height: 140px; padding: 22px 24px; border-radius: 14px; opacity: 0; display: grid; grid-template-columns: 56px 1fr; column-gap: 18px; align-content: start;
+    background: rgba(255, 255, 255, .06); border: 1px solid rgba(201, 213, 236, .28); }
+  .ag > svg { width: 56px; height: 56px; padding: 10px; border-radius: 12px; background: rgba(143, 212, 154, .12); stroke: var(--mint); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; grid-row: span 3; }
+  .ag h3 { font: 500 29px/1.1 var(--serif); }
+  .ag p { margin-top: 8px; font: 400 18px/1.35 var(--sans); color: var(--pale); }
+  .ag .hum { margin-top: 8px; font: 500 15px/1.2 var(--sans); color: var(--mint); }
+  .ag .st { position: absolute; right: 18px; top: 18px; display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mint); }
+  .ag .st i { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+  .ag .st em { font-style: normal; color: #f0c977; border: 1px solid rgba(224, 165, 58, .6); border-radius: 4px; padding: 4px 6px; margin-left: 6px; }
+  .ag.spec .st, .ag.mod .st { top: auto; bottom: 18px; }
+  .ag.spec p { max-width: 210px; }
+  .ag.judge { width: 530px; height: 300px; }
+  .ag.mod { width: 520px; height: 140px; }
+  .ag.mod p { max-width: 330px; }
+  .ag.human { width: 530px; height: 112px; background: #fff; border: 0; color: var(--navy); }
+  .ag.human > svg { background: rgba(1, 41, 88, .08); stroke: var(--navy); }
+  .ag.human p { color: #4a5568; }
+  .verdict { grid-column: 2 / -1; margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; font: 500 19px/1.3 var(--sans); opacity: .3;
+    border: 1px solid rgba(201, 213, 236, .25); }
+  .verdict svg { width: 26px; height: 26px; flex: none; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .verdict.ok svg { stroke: var(--mint); }
+  .verdict.doubt { margin-top: 10px; }
+  .verdict.doubt svg { stroke: #f0c977; }
+  .team .principle { position: absolute; right: 150px; top: 74px; font: 400 17px/1 var(--sans); color: var(--mist); opacity: 0; }
+  .paper { position: absolute; inset: 0; background: var(--paper); opacity: 0; }
+  .end { position: absolute; left: 0; right: 0; top: 230px; text-align: center; color: var(--navy); }
+  .end img { height: 120px; opacity: 0; mix-blend-mode: multiply; }
+  .end h1 { margin-top: 44px; font: 600 128px/1 var(--serif); opacity: 0; }
+  .end .sig { margin-top: 18px; font: 400 30px/1 var(--sans); color: #4a5568; letter-spacing: .02em; opacity: 0; }
+  .end .tag1, .end .tag2 { font: 500 52px/1.25 var(--serif); opacity: 0; }
+  .end .tag1 { margin-top: 70px; }
+  .end .tag2 { color: var(--green); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="grid" width="1920" height="1080"><defs><pattern id="g" width="96" height="96" patternUnits="userSpaceOnUse"><path d="M96 0H0V96" fill="none" stroke="#fff" stroke-width="1"/></pattern></defs><rect width="1920" height="1080" fill="url(#g)"/></svg>
+  <div id="scenes"></div>
+  <div id="badge"><i></i>Prototype · données fictives · agents IA simulés</div>
+  <div id="sub"></div>
+  <div id="veil"></div>
+</div>
+<script>
+// ------------------------------------------------------------------ Outils
+const W = 1920, H = 1080, V = { x: 258, y: 138, w: 1404, h: 790 }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+const eo = (k) => 1 - Math.pow(1 - k, 3)
+const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1)
+const fade = (t, a, b, d = .35) => Math.min(ramp(t, a, a + d), 1 - ramp(t, b - d, b))
+const lerp = (a, b, k) => a + (b - a) * k
+const $ = (s, el = document) => el.querySelector(s)
+const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
+// Instant (s, depuis le début de la voix) où un mot est prononcé : proportionnel à sa position dans le texte
+const cue = (sc, word, from = 0) => { const i = sc.text.indexOf(word, from); return i < 0 ? 0 : sc.speech * i / sc.text.length }
+// Icônes des agents (trait, viewBox 30)
+const IC = {
+  fiscal: '<circle cx="15" cy="15" r="11"/><path d="m10.5 19.5 9-9"/><circle cx="11" cy="11" r="1.6"/><circle cx="19" cy="19" r="1.6"/>',
+  juridique: '<path d="M15 4v21M9 26h12M6 9h18"/><path d="m6 9-3.5 7.5a3.5 3.5 0 0 0 7 0z"/><path d="m24 9-3.5 7.5a3.5 3.5 0 0 0 7 0z"/>',
+  reglementaire: '<path d="M7 3h11l5 5v19H7z"/><path d="M18 3v5h5"/><path d="M11 12h8M11 16h8"/><circle cx="15" cy="22" r="2.4"/>',
+  juge: '<path d="m12 4 9 9"/><path d="m8 8 9 9"/><path d="m10 6 5-2 6 6-2 5"/><path d="M14.5 15.5 5 25"/><path d="M15 27h12"/>',
+  generation: '<path d="M7 3h11l5 5v19H7z"/><path d="M18 3v5h5"/><path d="m11 22 8-8 2.5 2.5-8 8H11z"/>',
+  recommandations: '<path d="M15 3a8 8 0 0 1 5 14.2V21H10v-3.8A8 8 0 0 1 15 3z"/><path d="M11 25h8M12.5 28h5"/>',
+  veille: '<circle cx="15" cy="15" r="3"/><path d="M15 4a11 11 0 0 1 11 11"/><path d="M15 8.5a6.5 6.5 0 0 1 6.5 6.5"/><path d="M4 15a11 11 0 0 0 11 11"/>',
+  expert: '<circle cx="15" cy="10" r="5"/><path d="M5 27c0-6 4.5-10 10-10s10 4 10 10"/>',
+}
+const CHECK = '<svg viewBox="0 0 26 26"><path d="m6 13 5 5 9-10"/></svg>'
+const ALERT = '<svg viewBox="0 0 26 26"><path d="M13 3 24 22H2z"/><path d="M13 10v5M13 18.5v.01"/></svg>'
+const CURSOR = '<svg class="cursor" viewBox="0 0 30 40"><path d="M2 2 L2 32 L10 25 L15 37 L20 35 L15 23 L26 23 Z" fill="#fff" stroke="#012958" stroke-width="2" stroke-linejoin="round"/></svg>'
+
+// ------------------------------------------------------------------ Scènes « écran » (captures réelles du prototype)
+// cam : [début, fin, cible] — la caméra rejoint la cible entre début et fin ; cible = "capture:marque[+marque]" ou "capture:full"
+// hl : [début, fin, "capture:marque", libellé, ton] — mise en évidence ; cur : [t, "capture:marque", ax, ay, clic]
+const SCREEN = {
+  dashboard: { design: 8.8, kicker: ['Le collaborateur', 'Un point d’entrée unique'], shots: [[0, 'dash']],
+    cam: [[0, 0, 'dash:full'], [1.4, 3.0, 'dash:hello+kpis'], [4.9, 6.3, 'dash:ask+side']],
+    hl: [[3.1, 4.8, 'dash:kpis', 'Suivi de son activité'], [6.4, 8.8, 'dash:ask', 'Accès direct à l’assistant']] },
+  question: { design: 6.8, kicker: ['Assistant réglementaire', 'Une question en langage naturel'],
+    shots: [[0, 'assist-empty'], ...Array.from({ length: 12 }, (_, i) => [1.0 + i * .2, 'assist-type-' + String(i + 1).padStart(2, '0'), true]), [4.5, 'assist-think', true]],
+    cam: [[0, 0, 'assist-empty:chat'], [0.3, 1.2, { t: 'assist-empty:composer', pad: 120 }], [4.5, 5.4, { t: 'assist-think:user+thinking', pad: 90 }]],
+    cur: [[3.4, 'assist-type-12:composer', .5, .9], [4.15, 'assist-type-12:composer', .955, .5], [4.35, 'assist-type-12:composer', .955, .5, true]] },
+  reponse: { design: 9.2, kicker: ['Assistant réglementaire', 'Une réponse appuyée sur des sources'], shots: [[0, 'assist-answer']],
+    cam: [[0, 0, { t: 'assist-answer:user+status+synth', pad: 40 }], [3.0, 4.2, { t: 'assist-answer:synth', pad: 60 }], [5.2, 6.4, { t: 'assist-answer:refs', pad: 60 }]],
+    hl: [[0.8, 3.0, 'assist-answer:status', 'Catégorie et fiabilité (simulée)'], [4.3, 5.2, 'assist-answer:synth', 'Réponse synthétique'], [6.5, 9.2, 'assist-answer:refs', 'Références documentaires citées']] },
+  expert: { design: 11.0, kicker: ['Escalade vers un expert', 'Quand les sources ne suffisent pas'], shots: [[0, 'kyc'], [4.0, 'kyc-modal'], [7.4, 'expertises']],
+    cam: [[0, 0, { t: 'kyc:status+answer', pad: 40 }], [4.0, 4.0, { t: 'kyc-modal:modal', pad: 40 }], [7.4, 7.4, 'expertises:full'], [7.7, 8.9, { t: 'expertises:detail', pad: 30 }]],
+    hl: [[0.7, 3.9, 'kyc:status', 'Sources insuffisantes : catégorie 3', 'warn'], [9.0, 11.0, 'expertises:track', 'Suivi de la demande, étape par étape']],
+    cur: [[5.6, 'kyc-modal:modal', .55, .7], [6.5, 'kyc-modal:modal', .86, .955], [6.75, 'kyc-modal:modal', .86, .955, true]] },
+  'espace-expert': { design: 9.4, kicker: ['L’expert', 'Une réponse argumentée'], shots: [[0, 'expert']],
+    cam: [[0, 0, 'expert:full'], [1.2, 2.4, { t: 'expert:q', pad: 30 }], [3.6, 4.8, { t: 'expert:doc', pad: 30 }], [5.8, 7.0, { t: 'expert:write', pad: 30 }], [8.1, 9.2, 'expert:full']],
+    hl: [[2.5, 3.6, 'expert:q', '1 · Question et contexte'], [4.9, 5.8, 'expert:doc', '2 · Recherche documentaire'], [7.1, 8.1, 'expert:write', '3 · Rédaction de la réponse']] },
+  veille: { design: 14, kicker: ['Agent veille et impact', 'Repérer, analyser, puis faire valider'], shots: [[0, 'ia-veille'], [2.6, 'ia-analyse'], [5.3, 'nouveautes-modal'], [8.9, 'actu']],
+    cam: [[0, 0, { t: 'ia-veille:head+pipeline', pad: 30 }], [0.4, 1.2, { t: 'ia-veille:pipeline', pad: 40 }], [2.6, 2.6, { t: 'ia-analyse:summary+impact+changes', pad: 40 }], [5.3, 5.3, { t: 'nouveautes-modal:modal', pad: 50 }], [8.9, 8.9, { t: 'actu:cards', pad: 30 }], [9.3, 10.3, { t: 'actu:card', pad: 40 }]],
+    hl: [[1.1, 2.5, 'ia-veille:pipeline', 'Textes repérés par l’agent de veille (simulé)'], [3.0, 5.1, 'ia-analyse:summary+impact', 'Résumé et analyse d’impact (simulés)'], [5.6, 6.8, 'nouveautes-modal:modal', 'Validation par le comité des risques', 'inside'], [10.5, 14, 'actu:impact', 'Impact présenté aux collaborateurs']],
+    cur: [[7.0, 'nouveautes-modal:modal', .5, .55], [7.9, 'nouveautes-modal:modal', .82, .9], [8.15, 'nouveautes-modal:modal', .82, .9, true]] },
+  'conseil-parcours': { design: 14, kicker: ['Conseil patrimonial et fiscal', 'Un dossier client guidé'], shots: [[0, 'dossier'], [4.6, 'dossier-s5'], [9.2, 'dossier-s6']],
+    cam: [[0, 0, { t: 'dossier:title+stepper+step', pad: 20 }], [4.6, 4.6, { t: 'dossier-s5:stepper+step', pad: 20 }], [9.2, 9.2, { t: 'dossier-s6:stepper+kpis', pad: 30 }], [10.4, 11.6, { t: 'dossier-s6:kpis+table', pad: 20, top: true }]],
+    hl: [[0.8, 4.4, 'dossier:stepper', 'Dossier client guidé en 7 étapes'], [5.4, 9.0, 'dossier-s5:table', 'Base imposable : revenus et déductions'], [11.8, 14, 'dossier-s6:kpis', 'Impôt simulé, barème détaillé']] },
+  'conseil-simulateurs': { design: 13.5, kicker: ['Conseil patrimonial et fiscal', 'Des simulateurs reliés au rapport'], shots: [[0, 'decl'], [3.2, 'cea'], [6.4, 'fortune'], [9.0, 'fortune-done', true], [10.8, 'rapport-cli4']],
+    cam: [[0, 0, { t: 'decl:calc+form', pad: 20 }], [3.2, 3.2, { t: 'cea:result', pad: 40 }], [6.4, 6.4, { t: 'fortune:result+form', pad: 20 }], [7.0, 8.0, { t: 'fortune:form', pad: 40 }], [10.8, 10.8, { t: 'rapport-cli4:sec', pad: 40 }]],
+    hl: [[0.6, 3.0, 'decl:calc', 'Déclaration annuelle préremplie'], [3.7, 6.2, 'cea:result', 'Simulateur CEA'], [9.2, 10.7, 'fortune-done:state', 'Intégré au rapport en un clic'], [11.4, 13.5, 'rapport-cli4:origin', 'Résultat repris dans le rapport']],
+    cur: [[7.6, 'fortune:form', .6, .55], [8.5, 'fortune:inject', .5, .5], [8.8, 'fortune:inject', .5, .5, true]] },
+  'conseil-rapport': { design: 14, kicker: ['Conseil patrimonial et fiscal', 'Un rapport personnalisé, validé'], shots: [[0, 'rapport-cover'], [3.2, 'rapport-adv'], [7.0, 'rapport-opt'], [10.8, 'rapport-valid']],
+    cam: [[0, 0, { t: 'rapport-cover:cover', pad: 30 }], [3.2, 3.2, { t: 'rapport-adv:head+rec1', pad: 30 }], [7.0, 7.0, { t: 'rapport-opt:head+rec1', pad: 30 }], [7.6, 8.8, { t: 'rapport-opt:chart', pad: 90 }], [10.8, 10.8, { t: 'rapport-valid:hyp+sec', pad: 40 }]],
+    hl: [[3.8, 6.8, 'rapport-adv:gain', 'Recommandation d’avantage fiscal'], [8.9, 10.6, 'rapport-opt:chart', 'Optimisation : avant / après'], [11.4, 14, 'rapport-valid:sec', 'Validé par un expert fiscal']] },
+}
+const SCREEN_IDS = Object.keys(SCREEN)
+
+// ------------------------------------------------------------------ Corpus illustratif (titres fictifs du prototype)
+const DOCS = [
+  ['Circulaire', 'CMF', 'Obligations de reporting des intermédiaires en Bourse'],
+  ['Instruction', 'Ministère des Finances', 'Fiscalité des plus-values de cession de titres cotés'],
+  ['Procédure interne', 'Amen Invest', 'Ouverture de compte et connaissance client'],
+  ['Lignes directrices', 'CTAF', 'Déclaration d’opérations suspectes'],
+  ['Circulaire', 'Banque centrale', 'Opérations de change liées aux placements à l’étranger'],
+  ['Note', 'Ministère des Finances', 'Retenue à la source sur les dividendes'],
+  ['Avis', 'Bourse de Tunis', 'Calendrier des séances de cotation'],
+  ['Règlement', 'CMF', 'Conservation des enregistrements des ordres de bourse'],
+  ['Procédure interne', 'Amen Invest', 'Projet de mise à jour — Procédure LAB/FT'],
+  ['Avis', 'Bourse de Tunis', 'Publication d’informations boursières'],
+  ['Texte', 'JORT', 'Revenus de capitaux mobiliers'],
+  ['Note', 'Amen Invest', 'Compte d’épargne en actions : rappel'],
+]
+// Positions « dispersées » (déterministes) et dérive lente
+const CHAOS = DOCS.map((_, i) => { const r = (k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
+  return { x: 820 + r(1) * 700, y: 50 + r(2) * 760, z: .62 + r(3) * .5, rot: (r(4) - .5) * 14, p: r(5) * 6.28, vx: (r(6) - .5) * 18, vy: (r(7) - .5) * 12 } })
+const chaosAt = (i, T) => { const c = CHAOS[i]; return { x: c.x + Math.sin(T * .35 + c.p) * 26 + c.vx * T, y: c.y + Math.cos(T * .3 + c.p) * 18 + c.vy * T, s: c.z, rot: c.rot + Math.sin(T * .4 + c.p) * 2.5, blur: (1.1 - c.z) * 5 } }
+const gridAt = (i) => { const col = i % 4, row = Math.floor(i / 4), s = .7; return { x: 960 + (col - 1.5) * 300 - 190, y: 540 + (row - 1) * 200 - 80, s, rot: 0, blur: 0 } }
+
+// ------------------------------------------------------------------ Construction
+let TL, MARKS, S = {}
+const markRect = (spec) => {
+  const [shot, names] = spec.split(':')
+  if (names === 'full') return { x: 0, y: 0, w: W, h: H }
+  const rs = names.split('+').map((n) => MARKS[shot].marks[n]).filter(Boolean)
+  const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y))
+  return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y }
+}
+// État caméra : (cx, cy) point de la capture au centre de la fenêtre, s échelle
+const s0 = V.w / W
+function camFor(target) {
+  const o = typeof target === 'string' ? { t: target } : target
+  const r = markRect(o.t), pad = o.pad ?? 24
+  const rp = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+  const s = clamp(Math.min(V.w / rp.w, V.h / rp.h), s0, 1.9)
+  // top : cadrer le haut de la zone plutôt que son centre (documents longs)
+  const cy = o.top ? rp.y + V.h / s / 2 : rp.y + rp.h / 2
+  return { cx: rp.x + rp.w / 2, cy, s }
+}
+function camAt(spec, t) {
+  let cur = camFor(spec.cam[0][2])
+  for (let i = 1; i < spec.cam.length; i++) {
+    const [a, b, target] = spec.cam[i]
+    if (t < a) break
+    const next = camFor(target), k = b > a ? ease(ramp(t, a, b)) : 1
+    cur = { cx: lerp(cur.cx, next.cx, k), cy: lerp(cur.cy, next.cy, k), s: Math.exp(lerp(Math.log(cur.s), Math.log(next.s), k)) }
+  }
+  // Pas de vide autour de la capture : la fenêtre reste couverte
+  const sw = W * cur.s, sh = H * cur.s
+  const tx = clamp(V.w / 2 - cur.cx * cur.s, V.w - sw, 0), ty = clamp(V.h / 2 - cur.cy * cur.s, V.h - sh, 0)
+  return { tx, ty, s: cur.s }
+}
+const toScreen = (r, c) => ({ x: r.x * c.s + c.tx, y: r.y * c.s + c.ty, w: r.w * c.s, h: r.h * c.s })
+
+window.init = async function (timeline, marks) {
+  TL = timeline; MARKS = marks
+  const root = $('#scenes')
+  for (const sc of TL.scenes) {
+    const el = h(`<div class="scene" id="s-${sc.id}"></div>`); root.appendChild(el); S[sc.id] = { el, sc }
+    if (SCREEN[sc.id]) {
+      const spec = SCREEN[sc.id]
+      el.innerHTML = `<div class="kicker"><small>${spec.kicker[0]}</small><strong>${spec.kicker[1]}</strong></div><div class="vp"><div class="win"></div><div class="ov"></div></div>`
+      const win = $('.win', el), ov = $('.ov', el)
+      S[sc.id].imgs = {}
+      for (const [, name] of spec.shots) { if (S[sc.id].imgs[name]) continue; const img = new Image(); img.src = `../build/captures/${name}.jpg`; win.appendChild(img); S[sc.id].imgs[name] = img }
+      S[sc.id].hls = (spec.hl || []).map(([, , , label, tone]) => { const b = h(`<div class="hl ${tone || ''}"></div>`), l = h(`<div class="lbl">${label}</div>`); ov.append(b, l); return { b, l } })
+      ov.insertAdjacentHTML('beforeend', CURSOR + '<div class="ripple"></div>')
+    }
+  }
+  // Scènes typographiques
+  $('#s-accroche').innerHTML = `<div class="hook"><span class="line">${'Et si toute votre connaissance réglementaire'.split(' ').map((w) => `<span>${w}&nbsp;</span>`).join('')}</span><span class="line">${'devenait accessible en quelques instants ?'.split(' ').map((w) => `<span>${w}&nbsp;</span>`).join('')}</span></div><div class="rule"></div>`
+  const cards = DOCS.map(([t, who, title]) => `<div class="card"><span class="tag">Réf. démo</span><div class="t">${t}<em>${who}</em></div><h4>${title}</h4><div class="l"></div><div class="l"></div></div>`).join('')
+  $('#s-probleme').innerHTML = `<div class="cards">${cards}</div><div class="statements"><small>Le constat</small><p>Des sources multiples.</p><p>Une information dispersée.</p><p>Des recherches qui prennent du temps.</p></div>`
+  $('#s-revelation').innerHTML = `<div class="cards">${cards}</div><div class="brand"><img src="../../public/logo-amen-dark.png" alt="Amen Invest" /><h1>BNI-AI</h1><p>Bibliothèque Normative Intelligente</p></div>`
+  // Équipe d'agents (simulés). Dans l'assistant : spécialistes, juge, expert en cas de doute.
+  // À côté : agents des modules (génération, recommandations, veille et impact), volontairement non reliés à l'assistant.
+  const SPEC = [['fiscal', 'Agent fiscal', 'Impôts, plus-values, CEA', 'un agent fiscal'], ['juridique', 'Agent juridique', 'Lois, obligations, contrats', 'un agent juridique'],
+    ['reglementaire', 'Agent réglementaire', 'Circulaires, procédures', 'un agent réglementaire']]
+  const MOD = [['generation', 'Agent de génération', 'Brouillons de rapports et de lettres patrimoniales', 'Relus par le collaborateur', 'un agent de génération'],
+    ['recommandations', 'Agent de recommandations', 'Avantages fiscaux et optimisations du rapport', 'Validées par un expert fiscal', 'un agent de recommandations'],
+    ['veille', 'Agent veille et impact', 'Nouveaux textes : résumé et analyse d’impact', 'Validés par le comité des risques', 'un agent de veille']]
+  const SY = [250, 410, 570], MX = [150, 700, 1250], stc = '<span class="st"><i></i><i></i><i></i><em>simulé</em></span>'
+  const links = [...SY.map((y) => `M560 420 C625 420 625 ${y + 70} 690 ${y + 70}`), ...SY.map((y) => `M1110 ${y + 70} C1175 ${y + 70} 1175 400 1240 400`),
+    'M1505 250 C1505 226 1300 228 930 228 S355 226 355 250', 'M1505 550 L1505 598']
+  $('#s-agents').innerHTML = `<div class="kicker"><small>Sous le capot</small><strong>Une équipe d’agents IA</strong></div><div class="team">
+    <svg class="links" width="1920" height="1080">${links.map((d) => `<path d="${d}"/>`).join('')}${links.map(() => '<circle r="7" opacity="0"/>').join('')}</svg>
+    <span class="grp" style="left:150px;top:196px">Dans l’assistant</span>
+    <div class="chat"><header><i></i>Assistant BNI-AI<em>simulé</em></header>
+      <div class="msg me"><p>Comment sont imposées les plus-values de cession de titres cotés ?</p></div>
+      <div class="msg wait"><p><i></i><i></i><i></i></p></div>
+      <div class="msg bot"><p><b>Réponse vérifiée par le juge</b>Synthèse et références citées</p></div></div>
+    ${SPEC.map(([ic, n, d], i) => `<div class="ag spec" style="left:690px;top:${SY[i]}px"><svg viewBox="0 0 30 30">${IC[ic]}</svg><h3>${n}</h3><p>${d}</p>${stc}</div>`).join('')}
+    <div class="ag judge" style="left:1240px;top:250px"><svg viewBox="0 0 30 30">${IC.juge}</svg><h3>Agent juge</h3><p>Vérifie que la réponse est valide, cohérente et sourcée</p>${stc}
+      <div class="verdict ok">${CHECK}<span>Valide : la réponse part au collaborateur</span></div>
+      <div class="verdict doubt">${ALERT}<span>Doute : la question part chez un expert</span></div></div>
+    <div class="ag human" style="left:1240px;top:598px"><svg viewBox="0 0 30 30">${IC.expert}</svg><h3>Expert juridique ou fiscal</h3><p>Tranche et argumente la réponse</p></div>
+    <span class="grp" style="left:150px;top:770px">À côté, au service des modules</span>
+    ${MOD.map(([ic, n, d, hm], i) => `<div class="ag mod" style="left:${MX[i]}px;top:800px"><svg viewBox="0 0 30 30">${IC[ic]}</svg><h3>${n}</h3><p>${d}</p><div class="hum">${hm}</div>${stc}</div>`).join('')}
+    <span class="principle">Agents simulés dans le prototype : aucun modèle d’IA réel n’est appelé.</span></div>`
+  S.agents.cues = { spec: SPEC.map((a) => a[3]), mod: MOD.map((a) => a[4]) }
+  S.agents.paths = [...$('#s-agents').querySelectorAll('.links path')].map((p) => ({ p, len: p.getTotalLength() }))
+  const ico = {
+    agents: '<rect x="8" y="14" width="38" height="28" rx="6"/><path d="M27 6v8M19 26h.01M35 26h.01M20 34h14"/>',
+    acces: '<path d="M4 6h10a4 4 0 0 1 4 4v28a3 3 0 0 0-3-3H4z"/><path d="M50 6H40a4 4 0 0 0-4 4v28a3 3 0 0 1 3-3h11z"/><circle cx="27" cy="44" r="6"/><path d="M31.5 48.5 37 54"/>',
+    sources: '<path d="M10 8h24l10 10v28H10z"/><path d="M34 8v10h10"/><path d="M17 26h20M17 33h20M17 40h12"/>',
+    collab: '<circle cx="18" cy="17" r="7"/><circle cx="38" cy="21" r="6"/><path d="M5 44c0-8 6-13 13-13s13 5 13 13"/><path d="M33 33c8-1 15 3 16 11"/>',
+    controle: '<path d="M27 5 46 12v13c0 12-8 21-19 25C16 46 8 37 8 25V12z"/><path d="m18 27 7 7 12-13"/>',
+  }
+  // Schéma de centralisation : entrées → validation humaine → base commune → usages
+  const IN = ['Veille et analyse d’impact', 'Réponses d’experts', 'Simulations', 'Rapports personnalisés', 'Lettres patrimoniales']
+  const OUT = ['Assistant réglementaire', 'Actualités validées', 'Historique des dossiers', 'Journal d’audit']
+  const yIn = IN.map((_, i) => 300 + i * 100), yOut = OUT.map((_, i) => 351 + i * 100)
+  const curve = (x1, y1, x2, y2) => `M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`
+  const paths = [...yIn.map((y) => curve(490, y + 39, 610, 540)), 'M890 540 L1010 540', ...yOut.map((y) => curve(1330, 540, 1450, y + 39))]
+  const ico2 = { doc: '<path d="M6 3h12l6 6v18H6z"/><path d="M18 3v6h6M10 15h10M10 20h10"/>', shield: '<path d="M15 3 26 7v8c0 7-5 12-11 14C9 27 4 22 4 15V7z"/><path d="m10 15 4 4 7-8"/>',
+    layers: '<path d="m15 4 12 6-12 6-12-6z"/><path d="m3 16 12 6 12-6"/><path d="m3 22 12 6 12-6"/>' }
+  $('#s-centralisation').innerHTML = `<div class="kicker"><small>Centralisation</small><strong>Un seul circuit, une base commune</strong></div><div class="flow">
+    <svg width="1920" height="1080">${paths.map((d, i) => `<path id="fp${i}" d="${d}"/>`).join('')}${paths.map((_, i) => `<circle r="4" data-p="${i}"/><circle r="4" data-p="${i}"/>`).join('')}</svg>
+    <span class="col" style="left:150px">Tout passe par la plateforme</span><span class="col" style="left:610px">Contrôle</span><span class="col" style="left:1010px">Centralisé</span><span class="col" style="left:1450px">Réutilisé</span>
+    ${IN.map((l, i) => `<div class="node in" style="left:150px;top:${yIn[i]}px;width:340px;height:78px"><svg viewBox="0 0 30 30">${ico2.doc}</svg>${l}</div>`).join('')}
+    <div class="node valid" style="left:610px;top:470px;width:280px;height:140px"><svg viewBox="0 0 30 30">${ico2.shield}</svg><b>Validation humaine</b><small>Comité des risques · experts</small></div>
+    <div class="node base" style="left:1010px;top:420px;width:320px;height:240px"><svg viewBox="0 0 30 30" style="stroke:#15771F;width:40px;height:40px">${ico2.layers}</svg><b>Base commune BNI-AI</b><small>Documents validés, réponses d’experts, historique</small></div>
+    ${OUT.map((l, i) => `<div class="node out" style="left:1450px;top:${yOut[i]}px;width:320px;height:78px">${l}</div>`).join('')}
+    <span class="principle">Schéma de principe</span></div>`
+  $('#s-valeur').innerHTML = `<div class="pillars">
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.agents}</svg><h3>Agents IA</h3><p>Spécialistes, génération, recommandations, veille et impact. Et un juge qui les contrôle.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.sources}</svg><h3>Sources</h3><p>Chaque réponse cite les références sur lesquelles elle s’appuie.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.collab}</svg><h3>Experts</h3><p>Ils tranchent les questions délicates et valident les rapports.</p></div>
+    <div class="pillar"><svg viewBox="0 0 54 54">${ico.controle}</svg><h3>Contrôle</h3><p>Une validation humaine avant toute intégration ou communication.</p></div></div>
+    <p class="note">Démonstration réalisée sur le prototype BNI-AI : données fictives ; agents et réponses de l’IA simulés. Perspective : connexion au corpus réglementaire réel et à de véritables agents IA, sous la validation du comité des risques.</p>`
+  $('#s-signature').innerHTML = `<div class="paper"></div><div class="end"><img src="../../public/logo-amen-couleur.jpg" alt="Amen Invest" /><h1>BNI-AI</h1><p class="sig">Bibliothèque Normative Intelligente</p>
+    <p class="tag1">La connaissance réglementaire, plus accessible.</p><p class="tag2">La décision, mieux éclairée.</p></div>`
+  await document.fonts.ready
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => { throw new Error('Image introuvable : ' + i.src) })))
+  return true
+}
+
+// ------------------------------------------------------------------ Rendu d'une image
+function renderScreen(id, tReal) {
+  const spec = SCREEN[id], st = S[id], el = st.el
+  // Les horaires de la spec sont écrits pour une durée de conception : ils suivent la durée réelle (voix)
+  const dur = st.sc.end - st.sc.start, t = tReal * (spec.design || dur) / dur
+  // Capture affichée : fondu de 0,3 s, ou coupe franche (frappe au clavier)
+  const shots = spec.shots
+  let idx = 0
+  shots.forEach(([a], i) => { if (t >= a) idx = i })
+  Object.values(st.imgs).forEach((img) => (img.style.opacity = 0))
+  const cur = shots[idx], prev = shots[idx - 1]
+  const k = cur[2] || !prev ? 1 : ease(ramp(t, cur[0], cur[0] + .3))
+  if (prev && k < 1) st.imgs[prev[1]].style.opacity = 1
+  st.imgs[cur[1]].style.opacity = k
+  const cam = camAt(spec, t)
+  $('.win', el).style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.s})`
+  // Mises en évidence
+  ;(spec.hl || []).forEach(([a, b, m], i) => {
+    const o = fade(t, a, b, .35), { b: box, l } = st.hls[i]
+    box.style.opacity = o; l.style.opacity = o
+    if (!o) return
+    const r = toScreen(markRect(m), cam), p = 8
+    Object.assign(box.style, { left: r.x - p + 'px', top: r.y - p + 'px', width: r.w + 2 * p + 'px', height: r.h + 2 * p + 'px' })
+    const lw = l.offsetWidth, above = r.y - p - 58 > 8, rise = (1 - eo(ramp(t, a, a + .4))) * 10
+    // « inside » : étiquette dans le coin bas gauche de la zone (pied vide d'une fenêtre), pour ne rien masquer autour
+    if (box.classList.contains('inside')) { l.style.left = r.x + 36 + 'px'; l.style.top = r.y + r.h - 84 + rise + 'px'; return }
+    l.style.left = clamp(r.x - p, 12, V.w - lw - 12) + 'px'
+    l.style.top = (above ? r.y - p - 58 : Math.min(r.y + r.h + p + 12, V.h - 56)) + rise + 'px'
+  })
+  // Curseur
+  const cursor = $('.cursor', el), rip = $('.ripple', el), cs = spec.cur || []
+  if (cs.length && t >= cs[0][0] - .3) {
+    // Position : interpolation entre le point clé courant et le suivant
+    const at = (c) => { const r = toScreen(markRect(c[1]), cam); return { x: r.x + r.w * c[2], y: r.y + r.h * c[3] } }
+    let i = 0
+    while (i < cs.length - 1 && t >= cs[i + 1][0]) i++
+    const p = at(cs[i]), nx = cs[i + 1]
+    const k2 = nx && t > cs[i][0] ? ease(ramp(t, cs[i][0], nx[0])) : 0
+    const q = nx ? at(nx) : p
+    const pos = { x: lerp(p.x, q.x, k2), y: lerp(p.y, q.y, k2) }
+    const last = cs[cs.length - 1][0]
+    cursor.style.opacity = Math.min(ramp(t, cs[0][0] - .3, cs[0][0]), 1 - ramp(t, last + .6, last + .9))
+    cursor.style.left = pos.x - 3 + 'px'; cursor.style.top = pos.y - 2 + 'px'
+    const click = cs.find((c) => c[4] && t >= c[0] && t < c[0] + .5)
+    if (click) { const k3 = ramp(t, click[0], click[0] + .5); rip.style.opacity = 1 - k3; rip.style.transform = `scale(${.4 + k3 * .9})`; rip.style.left = pos.x + 'px'; rip.style.top = pos.y + 'px' } else rip.style.opacity = 0
+  } else { cursor.style.opacity = 0; rip.style.opacity = 0 }
+  // Légère entrée de la fenêtre
+  const enter = eo(ramp(t, 0, .8)), prevScreen = SCREEN_IDS.indexOf(id) > 0
+  $('.vp', el).style.transform = prevScreen ? '' : `translateY(${(1 - enter) * 30}px) scale(${.97 + .03 * enter})`
+  // Titre de scène : entre après le fondu et sort avant le suivant, pour ne jamais se superposer
+  const kick = $('.kicker', el), o = TL.overlap
+  kick.style.opacity = Math.min(eo(ramp(tReal, o, o + .4)), 1 - ramp(tReal, dur - o - .3, dur - o))
+  kick.style.transform = `translateY(${(1 - eo(ramp(tReal, o, o + .6))) * 14}px)`
+}
+
+function renderCards(el, T, tLocal, mode) {
+  el.querySelectorAll('.card').forEach((c, i) => {
+    let p = chaosAt(i, T)
+    if (mode === 'order') { const g = gridAt(i), k = ease(ramp(tLocal, .1 + i * .03, 1.5 + i * .03)); p = { x: lerp(p.x, g.x, k), y: lerp(p.y, g.y, k), s: lerp(p.s, g.s, k), rot: lerp(p.rot, 0, k), blur: lerp(p.blur, 0, k) } }
+    c.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.s})`
+    c.style.filter = p.blur > .3 ? `blur(${p.blur.toFixed(2)}px)` : 'none'
+  })
+}
+
+window.render = function (t) {
+  for (const sc of TL.scenes) {
+    const st = S[sc.id], first = sc === TL.scenes[0], last = sc === TL.scenes[TL.scenes.length - 1]
+    const op = Math.min(first ? 1 : ramp(t, sc.start, sc.start + TL.overlap), last ? 1 : 1 - ramp(t, sc.end - TL.overlap, sc.end))
+    st.el.style.opacity = op
+    st.el.style.visibility = op > 0 ? 'visible' : 'hidden'
+    if (op <= 0) continue
+    const lt = t - sc.start, vt = t - sc.voiceStart
+    if (SCREEN[sc.id]) renderScreen(sc.id, lt)
+    else if (sc.id === 'accroche') {
+      const words = st.el.querySelectorAll('.hook span span'), n = words.length
+      words.forEach((w, i) => { const a = i / n * sc.speech * .92; const k = eo(ramp(vt, a - .1, a + .45)); w.style.opacity = k; w.style.transform = `translateY(${(1 - k) * 18}px)` })
+      const rule = $('.rule', st.el), k = ease(ramp(vt, sc.speech * .62, sc.speech * .62 + .9))
+      Object.assign(rule.style, { left: 960 - 320 * k + 'px', top: '598px', width: 640 * k + 'px', opacity: k ? 1 : 0 })
+    } else if (sc.id === 'probleme') {
+      renderCards(st.el, t, lt, 'chaos')
+      st.el.querySelector('.cards').style.opacity = eo(ramp(lt, 0, 1.2))
+      const ps = st.el.querySelectorAll('.statements p'), sm = $('.statements small', st.el)
+      sm.style.opacity = eo(ramp(lt, .3, 1))
+      ;[.5, sc.speech * .52, sc.speech * .74].forEach((a, i) => { const k = eo(ramp(vt, a, a + .6)); ps[i].style.opacity = k; ps[i].style.transform = `translateY(${(1 - k) * 20}px)` })
+    } else if (sc.id === 'revelation') {
+      renderCards(st.el, t, lt, 'order')
+      const cardsEl = st.el.querySelector('.cards'), k = ease(ramp(lt, 1.6, 2.8))
+      cardsEl.style.opacity = 1 - .92 * k
+      const brand = $('.brand', st.el), kb = eo(ramp(lt, 1.8, 3.0))
+      brand.style.opacity = kb; brand.style.transform = `translateY(${(1 - kb) * 24}px) scale(${.98 + .02 * kb + ramp(lt, 3, 10) * .02})`
+    } else if (sc.id === 'agents') {
+      const el = st.el, dur = sc.end - sc.start, o = TL.overlap
+      const kick = $('.kicker', el); kick.style.opacity = Math.min(eo(ramp(lt, o, o + .4)), 1 - ramp(lt, dur - o - .3, dur - o))
+      // Instants clés, calés sur la voix
+      const tc = st.cues.spec.map((w) => cue(sc, w)), tm = st.cues.mod.map((w) => cue(sc, w)), tJu = cue(sc, 'Un agent juge'), tOk = cue(sc, 'valide et sourcée'),
+        tSin = cue(sc, 'sinon'), tSide = cue(sc, 'À côté')
+      const appear = (e, a, dy = 24) => { const k = eo(ramp(vt, a, a + .6)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * dy}px)`; return k }
+      const light = (c, act, base) => {
+        c.style.opacity = base * (.5 + .5 * Math.max(act, 0)); c.style.borderColor = `rgba(143, 212, 154, ${.28 + .62 * act})`; c.style.background = `rgba(21, 119, 31, ${.06 + .22 * act})`
+        c.querySelectorAll('.st i').forEach((d, j) => (d.style.opacity = act > .5 ? .25 + .75 * Math.max(0, Math.sin(lt * 7 - j * .9)) : .35))
+      }
+      el.querySelectorAll('.grp').forEach((g, i) => appear(g, i ? tSide - .4 : -.2, 10))
+      appear($('.chat', el), -.2)
+      appear($('.msg.me', el), .4, 14)
+      const kBot = eo(ramp(vt, tOk + .9, tOk + 1.4))
+      $('.msg.wait', el).style.opacity = Math.min(eo(ramp(vt, tc[0], tc[0] + .4)), 1 - kBot)
+      $('.msg.wait', el).querySelectorAll('i').forEach((d, j) => (d.style.opacity = .25 + .75 * Math.max(0, Math.sin(lt * 7 - j * .9))))
+      $('.msg.bot', el).style.opacity = kBot; $('.msg.bot', el).style.transform = `translateY(${(1 - kBot) * 14}px)`
+      // Spécialistes allumés quand la voix les nomme, éteints quand le juge prend la main
+      el.querySelectorAll('.ag.spec').forEach((c, i) => {
+        const base = eo(ramp(vt, .5 + i * .15, 1.1 + i * .15)), act = Math.min(ramp(vt, tc[i] - .1, tc[i] + .3), 1 - ramp(vt, tJu + .6, tJu + 1.1))
+        light(c, act, base); c.style.transform = `translateY(${(1 - base) * 24}px) translateX(${act * 6}px)`
+      })
+      const judge = $('.ag.judge', el), bj = eo(ramp(vt, 1.0, 1.6)), aj = Math.min(ramp(vt, tJu - .1, tJu + .3), 1 - ramp(vt, tSide, tSide + .5))
+      light(judge, aj, bj); judge.style.transform = `translateY(${(1 - bj) * 24}px)`
+      const [vOk, vDoubt] = judge.querySelectorAll('.verdict')
+      vOk.style.opacity = .3 + .7 * eo(ramp(vt, tOk - .2, tOk + .3)); vOk.style.borderColor = `rgba(143, 212, 154, ${.25 + .6 * ramp(vt, tOk - .2, tOk + .3)})`
+      vDoubt.style.opacity = .3 + .7 * eo(ramp(vt, tSin - .1, tSin + .4)); vDoubt.style.borderColor = `rgba(240, 201, 119, ${.25 + .6 * ramp(vt, tSin - .1, tSin + .4)})`
+      appear($('.ag.human', el), tSin + .5, 16)
+      // Agents des modules : apparaissent puis s'allument un par un, sans lien avec l'assistant
+      el.querySelectorAll('.ag.mod').forEach((c, i) => {
+        const base = eo(ramp(vt, tSide - .3 + i * .15, tSide + .3 + i * .15)), act = ramp(vt, tm[i] - .1, tm[i] + .3) * (i === 2 ? 1 : 1 - ramp(vt, tm[i + 1], tm[i + 1] + .5))
+        light(c, act, base); c.style.transform = `translateY(${(1 - base) * 24}px)`
+      })
+      // Liens en pointillés et impulsions : question → spécialistes → juge → réponse ; juge → expert
+      const pulses = [...tc.map((a) => [a, a + .8]), ...tc.map(() => [tJu, tJu + .9]), [tOk + .1, tOk + 1.1], [tSin + .2, tSin + .9]]
+      const circles = el.querySelectorAll('.links circle')
+      st.paths.forEach(({ p, len }, i) => {
+        const [a, b] = pulses[i], loop = i < 3 && vt > b && vt < tJu ? ((vt - b) % 1.4) / 1.4 : -1
+        p.style.opacity = .12 + .7 * ramp(vt, a - .2, a + .2)
+        const k = loop >= 0 ? loop : (vt >= a && vt <= b ? ease(ramp(vt, a, b)) : -1), c = circles[i]
+        if (k < 0) { c.setAttribute('opacity', 0); return }
+        const pt = p.getPointAtLength(k * len)
+        c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('opacity', Math.min(1, 6 * k, 6 * (1 - k)))
+      })
+      $('.principle', el).style.opacity = .85 * eo(ramp(vt, tc[0], tc[0] + 1))
+    } else if (sc.id === 'centralisation') {
+      // Synchronisé avec la narration : entrées, validation, base, puis usages
+      const S2 = sc.speech, el = st.el, k0 = eo(ramp(lt, TL.overlap, TL.overlap + .6))
+      $('.kicker', el).style.opacity = Math.min(k0, 1 - ramp(lt, sc.end - sc.start - TL.overlap - .3, sc.end - sc.start - TL.overlap))
+      const show = (e, a) => { const k = eo(ramp(vt, a, a + .6)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 14}px)`; return k }
+      const ins = el.querySelectorAll('.node.in'), outs = el.querySelectorAll('.node.out'), cols = el.querySelectorAll('.col')
+      const tIn = [.15, .21, .27, .33, .39].map((x) => x * S2), tVal = .47 * S2, tBase = .63 * S2, tOut = [.78, .82, .86, .9].map((x) => x * S2)
+      show(cols[0], .1 * S2); show(cols[1], tVal - .2); show(cols[2], tBase - .2); show(cols[3], tOut[0] - .2)
+      ins.forEach((n, i) => show(n, tIn[i])); show($('.node.valid', el), tVal); show($('.node.base', el), tBase); outs.forEach((n, i) => show(n, tOut[i]))
+      $('.principle', el).style.opacity = .8 * eo(ramp(vt, .2 * S2, .2 * S2 + 1))
+      // Tracés progressifs puis points qui circulent le long des liens
+      const starts = [...tIn.map((x) => x + .3), tBase - .4, ...tOut.map((x) => x - .1)]
+      el.querySelectorAll('.flow path').forEach((path, i) => {
+        const len = path.getTotalLength(), k = ease(ramp(vt, starts[i], starts[i] + .8))
+        path.style.strokeDasharray = len; path.style.strokeDashoffset = len * (1 - k)
+        el.querySelectorAll(`circle[data-p="${i}"]`).forEach((c, j) => {
+          const phase = (vt - starts[i] - .8) / 2.4 + j * .5
+          if (k < 1 || phase < 0) { c.style.opacity = 0; return }
+          const f = phase % 1, pt = path.getPointAtLength(len * f)
+          c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.style.opacity = Math.min(1, f * 6, (1 - f) * 6)
+        })
+      })
+    } else if (sc.id === 'valeur') {
+      const pillars = st.el.querySelectorAll('.pillar'), cuts = ['Des agents', 'Des réponses', 'Des experts', 'Et un contrôle'].map((w) => cue(sc, w))
+      pillars.forEach((p, i) => { const a = cuts[i]; const k = eo(ramp(vt, a - .2, a + .5)); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * 26}px)` })
+      $('.note', st.el).style.opacity = eo(ramp(vt, sc.speech * .8, sc.speech * .8 + .8))
+    } else if (sc.id === 'signature') {
+      $('.paper', st.el).style.opacity = eo(ramp(lt, 0, .9))
+      const seq = [['img', .5], ['h1', .9], ['.sig', 1.3], ['.tag1', 1.0 + sc.voiceStart - sc.start + sc.speech * .2], ['.tag2', sc.voiceStart - sc.start + sc.speech * .62]]
+      seq.forEach(([sel, a]) => { const e = $('.end ' + sel, st.el), k = eo(ramp(lt, a, a + .7)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 16}px)` })
+    }
+  }
+  // Badge « prototype » pendant la démonstration
+  const demo = TL.scenes.filter((s) => SCREEN[s.id])
+  $('#badge').style.opacity = Math.min(ramp(t, demo[0].start + .3, demo[0].start + 1), 1 - ramp(t, demo[demo.length - 1].end - .6, demo[demo.length - 1].end))
+  // Sous-titres (masqués quand le texte est déjà à l'écran)
+  const silent = TL.scenes.filter((s) => ['accroche', 'signature'].includes(s.id))
+  const sub = TL.subtitles.find((x) => t >= x.start && t < x.end)
+  const hidden = !sub || silent.some((s) => sub.start >= s.voiceStart - .01 && sub.start <= s.voiceStart + s.speech)
+  const subEl = $('#sub')
+  if (hidden) subEl.style.opacity = 0
+  else { if (subEl.textContent !== sub.text) subEl.textContent = sub.text; subEl.style.opacity = Math.min(ramp(t, sub.start, sub.start + .15), 1 - ramp(t, sub.end - .15, sub.end)) }
+  // Ouverture et fermeture au noir
+  $('#veil').style.opacity = Math.max(1 - ramp(t, 0, .8), ramp(t, TL.duration - .7, TL.duration))
+  return true
+}
+</script>
+</body>
+</html>

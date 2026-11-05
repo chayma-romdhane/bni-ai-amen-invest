@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Journal d’audit · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>.data td { font-size: 13px; } .code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12px; color: var(--ink-2); }</style>
+</head>
+<body data-role="comite" data-page="audit">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:18px">
+        <div>
+          <span class="overline">Traçabilité</span>
+          <h1 class="h1">Journal d’audit</h1>
+          <p class="lead">Actions importantes enregistrées automatiquement : décisions du comité, demandes, réponses d’experts, ajouts de documents et détections de la veille.</p>
+        </div>
+        <button class="btn btn--ghost" data-open="m-reset"><svg class="i"><use href="#i-history"/></svg>Effacer les actions de la session</button>
+      </section>
+      <div class="notice notice--warn" style="margin-bottom:18px"><svg class="i"><use href="#i-alert"/></svg><span><b>Historique de démonstration.</b> Ce journal est conservé dans le navigateur (stockage local) : il peut être effacé et <b>n’est pas un journal d’audit inviolable</b>.</span></div>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Entrées du journal</h2>
+        <div class="toolbar">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Action, identifiant, commentaire…" aria-label="Rechercher dans le journal" /></label>
+          <select class="select" id="f-type" aria-label="Type d’objet"><option value="">Tous les objets</option><option>Document</option><option>Expertise</option><option>Compte</option><option>Paramètre fiscal</option></select>
+          <select class="select" id="f-user" aria-label="Utilisateur"><option value="">Tous les utilisateurs</option></select>
+        </div>
+        <div class="count-line" id="count" role="status"></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Date et heure</th><th>Utilisateur</th><th>Action</th><th>Type d’objet</th><th>Identifiant</th><th>Ancien statut</th><th>Nouveau statut</th><th>Motif ou commentaire</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune entrée</p></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — journal de démonstration, non inviolable.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-reset" hidden role="dialog" aria-modal="true" aria-labelledby="mr-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="mr-t">Effacer les actions de cette session ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">Les décisions prises pendant cette démonstration (validations, refus, approbations, comptes, dépôts) seront annulées. Les données fictives de départ sont conservées.</p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--danger" id="do-reset">Effacer</button></div>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE
+  const $ = (id) => document.getElementById(id)
+  const L = K.STATUS_LABELS
+  const entries = K.audit()
+  $('f-user').innerHTML += [...new Set(entries.map((a) => a[1]))].sort().map((u) => `<option>${u}</option>`).join('')
+  function render() {
+    const t = $('f-text').value.trim().toLowerCase(), ty = $('f-type').value, u = $('f-user').value
+    const list = entries.filter((a) => (!ty || a[3] === ty) && (!u || a[1] === u) && (!t || a.slice(0, 8).join(' ').toLowerCase().includes(t)))
+    $('rows').innerHTML = list.map((a) => `<tr><td class="muted nowrap">${a[0]}</td><td class="nowrap">${a[1]}</td><td class="strong">${a[2]}</td><td>${a[3]}</td>
+      <td class="code nowrap">${a[4]}</td><td class="muted nowrap">${L[a[5]] || a[5]}</td><td class="nowrap">${L[a[6]] || a[6]}</td><td>${a[7] || '<span class="muted">—</span>'}</td></tr>`).join('')
+    $('empty').hidden = list.length > 0
+    $('count').textContent = `${list.length} entrée${list.length > 1 ? 's' : ''} sur ${entries.length}`
+  }
+  ;['f-text', 'f-type', 'f-user'].forEach((id) => $(id).addEventListener('input', render))
+  $('do-reset').addEventListener('click', () => { K.actions.reset(); location.reload() })
+  render()
+})()
+</script>
+</body>
+</html>

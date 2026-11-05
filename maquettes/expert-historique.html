@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Historique de mes réponses · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .ans h4 { margin: 0 0 4px; font-size: 12px; color: var(--ok-ink); font-weight: 600; }
+  .ans p, .ans li { margin: 0; font-size: 14px; color: var(--ink); line-height: 1.6; }
+  .ans ul { margin: 0; padding-left: 18px; }
+  .ans > div + div { margin-top: 14px; }
+</style>
+</head>
+<body data-role="auto" data-roles="expert_juridique expert_fiscal" data-role-default="expert_juridique" data-page="historique">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Expertise</span>
+          <h1 class="h1">Historique de mes réponses</h1>
+          <p class="lead">Questions traitées : réponses envoyées aux collaborateurs (capitalisées comme retours d’expérience) et questions classées.</p>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Réponses</h2>
+        <div class="toolbar">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Rechercher une question…" aria-label="Rechercher" /></label>
+          <div class="chips" role="group" aria-label="Statut" id="f-st"><button aria-pressed="true" data-value="">Toutes</button><button aria-pressed="false" data-value="reponse_apportee">Réponses envoyées</button><button aria-pressed="false" data-value="classee">Classées</button></div>
+        </div>
+        <div class="count-line" id="count" role="status"></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Date</th><th>Question</th><th>Collaborateur</th><th class="num">Références</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune réponse pour le moment</p></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — réponses d’experts fictives.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="drawer-wrap" id="d-ans" hidden>
+  <div class="drawer-overlay" data-close></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="da-t" style="width:min(560px,100%)">
+    <div class="drawer__head"><div><span class="eyebrow" id="da-ref"></span><h2 class="h2" id="da-t" style="margin-top:4px;font-size:18px"></h2></div><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="drawer__body ans" id="da-body"></div>
+  </aside>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-expert.js"></script>
+<script>
+(function () {
+  const X = window.BNI_EXPERT, D = window.BNI_DATA, K = window.BNI_COMITE, { openModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const done = () => X.mine().filter((r) => X.DONE.includes(r.status))
+  let st = ''
+  function render() {
+    const t = $('f-text').value.trim().toLowerCase()
+    const list = done().filter((r) => (!st || r.status === st) && (!t || r.question.toLowerCase().includes(t)))
+    $('rows').innerHTML = list.map((r) => {
+      const ans = X.answerOf(r)
+      return `<tr><td class="muted nowrap">${(r.answeredAt || r.received || '').split(' · ')[0]}</td><td><span class="strong">${esc(r.question)}</span><span class="sub">${r.ref}${r.status === 'reponse_apportee' ? ' · <span style="color:var(--ok-ink)">capitalisée, réutilisable</span>' : ''}</span></td>
+        <td class="nowrap">${r.who}</td><td class="num">${ans ? ans.references.length : '—'}</td><td>${K.pill(D.EXP_STATUS, r.status)}</td>
+        <td class="nowrap">${ans ? `<button class="btn btn--ghost btn--sm" data-view="${r.ref}">Voir la réponse</button>` : `<a class="btn btn--quiet btn--sm" href="expert-question.html?ref=${r.ref}&role=${X.ME.role}">Détail</a>`}</td></tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+    $('count').textContent = `${list.length} question${list.length > 1 ? 's' : ''} traitée${list.length > 1 ? 's' : ''} dans le prototype`
+  }
+  $('f-st').addEventListener('change', (e) => { st = e.detail; render() })
+  $('f-text').addEventListener('input', render)
+  $('rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]'); if (!b) return
+    const r = done().find((x) => x.ref === b.dataset.view), a = X.answerOf(r)
+    $('da-ref').textContent = `${r.ref} · ${r.who} · ${r.answeredAt || ''}`
+    $('da-t').textContent = r.question
+    const sec = (h, v) => v && (Array.isArray(v) ? v.length : true) ? `<div><h4>${h}</h4>${Array.isArray(v) ? `<ul>${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(v)}</p>`}</div>` : ''
+    $('da-body').innerHTML = sec('Réponse finale', a.final) + sec('Raisonnement', a.reasoning) + sec('Références utilisées', a.references) + sec('Réserves', a.reservations) + sec('Recommandations', a.recommendations) +
+      '<div class="notice notice--ok" style="margin-top:16px"><svg class="i"><use href="#i-check"/></svg><span>Réponse capitalisée : réutilisable comme retour d’expérience par l’assistant (démonstration).</span></div>'
+    openModal('d-ans')
+  })
+  render()
+})()
+</script>
+</body>
+</html>

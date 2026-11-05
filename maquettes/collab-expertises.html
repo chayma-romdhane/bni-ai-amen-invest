@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mes demandes d’expertise · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .md { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .reqs { list-style: none; margin: 0; padding: 0; }
+  .reqs li + li { border-top: 1px solid var(--line-soft); }
+  .req { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 14px 20px; cursor: pointer; transition: background var(--ease); position: relative; }
+  .req:hover { background: var(--surface-2); }
+  .req[aria-current="true"] { background: var(--blue-100); }
+  .req[aria-current="true"]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--navy); }
+  .req .top-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .req b { display: block; margin: 4px 0 8px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+  .detail { min-width: 0; }
+  .detail__head { padding: 20px 24px; border-bottom: 1px solid var(--line-soft); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .detail__head .h2 { font-size: 21px; margin-top: 4px; max-width: 560px; }
+  .detail section { padding: 18px 24px; }
+  .detail section + section { border-top: 1px solid var(--line-soft); }
+  .detail h3 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; font-family: var(--sans); }
+  .detail p { margin: 0; color: var(--ink); line-height: 1.6; }
+  .kv { margin: 0; display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 16px; font-size: 13.5px; }
+  .kv dt { color: var(--ink-3); } .kv dd { margin: 0; color: var(--ink); }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; position: relative; }
+  .timeline li::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); margin-top: 5px; box-shadow: 0 0 0 3px var(--blue-100); }
+  .timeline li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 18px; bottom: 0; width: 2px; background: var(--line); }
+  .timeline li.next::before { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+  .timeline b { font-weight: 500; display: block; color: var(--ink); }
+  .timeline span { font-size: 12.5px; color: var(--ink-3); }
+  .expert-answer { border: 1px solid #CFE0D1; background: #F6FAF6; border-radius: var(--radius-sm); padding: 16px 18px; display: grid; gap: 14px; }
+  .expert-answer h4 { margin: 0 0 4px; font-size: 12px; color: var(--ok-ink); font-weight: 600; }
+  .expert-answer p, .expert-answer li { font-size: 14px; color: var(--ink); line-height: 1.6; }
+  .expert-answer ul { margin: 0; padding-left: 18px; }
+  .lead-answer { font-family: var(--serif); font-size: 17px !important; }
+  .preview { padding: 12px 16px; display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; border-radius: var(--radius-sm); margin-bottom: 18px; }
+  .preview button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--blue); font-size: 12.5px; font-weight: 500; }
+  .preview button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--green-logo); }
+  @media (max-width: 1100px) { .md { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 860px) { .detail section, .detail__head { padding: 16px; } .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .kv dd { margin-bottom: 8px; } .req { padding: 12px 16px; } }
+</style>
+</head>
+<body data-role="collaborateur" data-page="expertises">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:20px">
+        <div>
+          <span class="overline">Suivi</span>
+          <h1 class="h1">Mes demandes d’expertise</h1>
+          <p class="lead">Suivez vos demandes transmises au comité des risques puis aux experts. Vous pouvez en créer depuis l’assistant lorsqu’une réponse nécessite une validation.</p>
+        </div>
+        <a class="btn btn--ghost" href="collab-assistant.html?nouvelle=1"><svg class="i"><use href="#i-chat"/></svg>Ouvrir l’assistant</a>
+      </section>
+
+      <nav class="preview notice--demo" aria-label="Aperçu maquette">
+        <span class="eyebrow" style="margin:0">Aperçu maquette</span>
+        <span class="small muted">Afficher la demande sélectionnée dans un autre état :</span>
+        <div id="preview" style="display:flex;gap:14px;flex-wrap:wrap">
+          <button data-state="" aria-pressed="true">État réel</button>
+          <button data-state="complements_demandes" aria-pressed="false">Complément demandé</button>
+          <button data-state="refusee" aria-pressed="false">Demande refusée</button>
+        </div>
+      </nav>
+
+      <div class="md">
+        <section class="panel" aria-labelledby="list-title">
+          <div class="panel__head" style="padding-bottom:12px"><h2 class="h2" id="list-title">Demandes</h2><span class="small muted" id="count"></span></div>
+          <div class="tabs" role="tablist" id="tabs" style="margin-top:0">
+            <button role="tab" aria-selected="true" data-value="all">Toutes</button>
+            <button role="tab" aria-selected="false" data-value="open">En cours</button>
+            <button role="tab" aria-selected="false" data-value="done">Répondues</button>
+          </div>
+          <ul class="reqs" id="list"></ul>
+        </section>
+        <section class="panel detail" id="detail" aria-live="polite"></section>
+      </div>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — demandes, réponses d’experts et références fictives.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script>
+(function () {
+  const D = window.BNI_DATA, { ico, toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const OPEN = ['en_attente_comite', 'assignee', 'en_cours', 'complements_demandes']
+
+  // Demandes : celles créées depuis l'assistant (session) + données de démonstration
+  const all = [...D.sessionRequests().map((r) => ({ ...r, isNew: true, timeline: [['Demande envoyée au comité', 'Aujourd’hui']] })), ...D.REQUESTS].map((r) => {
+    const q = D.QUESTIONS.find((x) => x.id === r.qid)
+    return { ...r, question: r.question || q?.q, answerText: r.answer !== undefined ? r.answer : q?.answer.synthetic, sourcesList: r.sources || q?.answer.sources.map((s) => s.ref) || [], cat: q?.cat, lastDate: r.timeline[r.timeline.length - 1][1] }
+  })
+  let filter = 'all', preview = ''
+  let selected = new URLSearchParams(location.search).get('id') || all[0].ref
+
+  function renderList() {
+    const items = all.filter((r) => filter === 'all' || (filter === 'open' ? OPEN.includes(r.status) : r.status === 'reponse_apportee'))
+    $('list').innerHTML = items.map((r) => {
+      const [sl, st] = D.EXP_STATUS[r.status]
+      return `<li><button class="req" data-ref="${r.ref}" aria-current="${r.ref === selected}">
+        <span class="top-line"><span>${r.ref} · ${r.domain === 'fiscal' ? 'Fiscal' : 'Juridique'}${r.isNew ? ' · <b style="display:inline;color:var(--green)">nouvelle</b>' : ''}</span><span>${r.lastDate.split(' · ')[0]}</span></span>
+        <b>${esc(r.question)}</b><span class="pill pill--${st}">${sl}</span></button></li>`
+    }).join('') || '<li class="empty">Aucune demande.</li>'
+    $('count').textContent = `${all.filter((r) => OPEN.includes(r.status)).length} en cours · ${all.length} au total`
+  }
+
+  function renderDetail() {
+    const base = all.find((r) => r.ref === selected) || all[0]
+    const r = preview ? { ...base, status: preview } : base
+    const [sl, st] = D.EXP_STATUS[r.status]
+    const ex = D.EXPERTS.find((x) => x.id === r.expertId)
+    const cat = r.cat ? D.CAT[r.cat] : null
+    const steps = [...r.timeline]
+    if (r.status === 'en_attente_comite') steps.push(['Examen par le comité des risques', 'à venir', true], ['Traitement par l’expert', 'à venir', true])
+    if (r.status === 'assignee') steps.push(['Réponse de l’expert', 'en attente', true])
+
+    let state = ''
+    if (r.status === 'en_attente_comite') state = `<div class="notice notice--warn">${ico('clock')}<span>Le comité des risques examine votre demande. Elle sera transmise à l’expert après son approbation.</span></div>`
+    if (r.status === 'assignee') state = `<div class="notice notice--info">${ico('expert')}<span>Approuvée par le comité. ${ex.name} traite votre question.</span></div>`
+    if (r.status === 'refusee') state = `<div class="notice notice--risk">${ico('alert')}<span><b>Demande refusée par le comité des risques.</b><br>Motif : ${r.refusal ? esc(r.refusal) : 'la question relève d’un document interne en cours de validation ; elle sera traitée lors de la publication de la procédure. <span class="demo-tag">Exemple fictif</span>'}</span></div>`
+    if (r.status === 'complements_demandes') state = `
+      <div class="notice notice--warn">${ico('alert')}<span><b>${ex.name} demande un complément d’information.</b><br>« ${r.complement ? esc(r.complement) : 'Merci de préciser la nature des opérations observées et la date de la première alerte.'} » ${r.complement ? '' : '<span class="demo-tag">Exemple fictif</span>'}</span></div>
+      <form id="followup" novalidate style="display:grid;gap:10px;margin-top:12px">
+        <div class="field"><label for="fu">Votre complément</label><textarea class="textarea" id="fu" rows="3" placeholder="Précisez le contexte ou les éléments manquants (sans donnée personnelle réelle)."></textarea><span class="error" id="fu-err" hidden></span></div>
+        <div><button class="btn btn--primary" type="submit">${ico('send')}Envoyer le complément</button></div>
+      </form>`
+
+    const banner = state + (r.status === 'reponse_apportee' ? `<div class="notice notice--ok">${ico('check')}<span>Réponse apportée par ${ex.name}. Elle est capitalisée et peut être réutilisée comme retour d’expérience.</span></div>` : '')
+    $('detail').innerHTML = `
+      <header class="detail__head">
+        <div><span class="eyebrow">${r.ref} · ${r.domain === 'fiscal' ? 'Domaine fiscal' : 'Domaine juridique'}</span><h2 class="h2">${esc(r.question)}</h2></div>
+        <span class="pill pill--${st}">${sl}</span>
+      </header>
+      ${banner ? `<section>${banner}</section>` : ''}
+      ${r.status === 'reponse_apportee' && r.expert ? `<section><h3>Réponse de l’expert</h3><div class="expert-answer">
+        <div><h4>Réponse finale</h4><p class="lead-answer">${esc(r.expert.final)}</p></div>
+        <div><h4>Raisonnement</h4><p>${esc(r.expert.reasoning)}</p></div>
+        <div><h4>Références utilisées</h4><ul>${r.expert.references.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div><h4>Réserves</h4><p>${esc(r.expert.reservations)}</p></div>
+        <div><h4>Recommandations</h4><p>${esc(r.expert.recommendations)}</p></div>
+        <p class="small muted">${ex.name} · ${r.lastDate} · <span class="demo-tag">Réponse fictive</span></p>
+      </div></section>` : ''}
+      <section><h3>Suivi</h3><ol class="timeline">${steps.map(([t, d, next]) => `<li class="${next ? 'next' : ''}"><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol></section>
+      <section><h3>Réponse de l’assistant au moment de la demande</h3>
+        ${cat ? `<p style="margin-bottom:6px"><span class="status s-${cat[1]}">${ico(cat[2])}${cat[0]} · fiabilité simulée ${r.score} %</span></p>` : `<p style="margin-bottom:6px" class="small muted">Fiabilité simulée ${r.score} %</p>`}
+        <p>${r.answerText ? esc(r.answerText) : '<span class="muted">Aucune réponse fiable fournie par l’assistant.</span>'}</p>
+        <p class="small" style="margin-top:8px"><a class="link-blue" href="collab-assistant.html?conv=${r.qid}">Voir la conversation</a></p></section>
+      <section><h3>Détails de la demande</h3><dl class="kv">
+        <dt>Motif</dt><dd>${esc(r.motif)}</dd>
+        <dt>Expert demandé</dt><dd>${ex ? ex.name : '—'}</dd>
+        <dt>Sources déjà trouvées</dt><dd>${r.sourcesList.length ? r.sourcesList.map(esc).join('<br>') : 'Aucune'}</dd>
+        <dt>Votre commentaire</dt><dd>${r.comment ? esc(r.comment) : '<span class="muted">Aucun</span>'}</dd>
+      </dl></section>`
+  }
+
+  function render() { renderList(); renderDetail() }
+  $('list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ref]')
+    if (!b) return
+    selected = b.dataset.ref
+    history.replaceState(null, '', '?id=' + selected)
+    render()
+    if (window.innerWidth < 1100) $('detail').scrollIntoView({ block: 'start' })
+  })
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.value; renderList() } })
+  $('preview').addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    preview = b.dataset.state
+    $('preview').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+    renderDetail()
+  })
+  $('detail').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const t = $('fu'), err = $('fu-err')
+    if (!t.value.trim()) {
+      err.hidden = false; err.innerHTML = `${ico('alert')}Saisissez un complément.`; t.setAttribute('aria-invalid', 'true'); return t.focus()
+    }
+    toast('Complément transmis à l’expert (démonstration)')
+    e.target.outerHTML = `<p class="small" style="margin-top:12px;color:var(--ok-ink)">${ico('check')} Complément envoyé : « ${esc(t.value.trim())} »</p>`
+  })
+  render()
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demandes d’expertise · Comité · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .data tbody tr { cursor: pointer; }
+  .data tbody tr[aria-selected="true"] { background: var(--blue-100); }
+  .data .q { max-width: 340px; }
+  .experts-pick { display: grid; gap: 8px; }
+  .experts-pick label { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .experts-pick label:has(input:checked) { border-color: var(--navy); background: var(--blue-100); }
+  .experts-pick label.is-off { opacity: .55; cursor: not-allowed; }
+  .experts-pick input { accent-color: var(--navy); }
+  .experts-pick b { font-weight: 500; display: block; }
+  .experts-pick small { color: var(--ink-3); font-size: 12px; }
+  #detail { margin-top: 24px; scroll-margin-top: 80px; }
+</style>
+</head>
+<body data-role="comite" data-page="expertises">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:20px">
+        <div>
+          <span class="overline">Expertise</span>
+          <h1 class="h1">Demandes d’expertise</h1>
+          <p class="lead">Approuvez, refusez ou réassignez les demandes des collaborateurs. Une demande n’apparaît dans la file de l’expert qu’après approbation.</p>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Demandes</h2>
+        <div class="tabs" role="tablist" id="tabs" style="margin-top:6px">
+          <button role="tab" aria-selected="true" data-value="todo">À approuver</button>
+          <button role="tab" aria-selected="false" data-value="all">Toutes</button>
+        </div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Identifiant</th><th>Collaborateur</th><th>Question</th><th>Domaine</th><th>Fiabilité IA</th><th>Expert demandé</th><th>Date</th><th>Statut</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune demande à approuver</p><p style="margin:0">Toutes les demandes ont été traitées.</p></div>
+      </section>
+      <section class="panel detail" id="detail" aria-live="polite"></section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — demandes et disponibilités d’experts fictives.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="m-refuse" hidden role="dialog" aria-modal="true" aria-labelledby="mr-t">
+  <form class="modal" id="f-refuse" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mr-t">Refuser la demande</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">Le motif sera affiché au collaborateur dans le suivi de sa demande.</p>
+      <div class="field"><label for="mr-c">Motif du refus</label><textarea class="textarea" id="mr-c" rows="3"></textarea><span class="error" id="mr-err" hidden></span></div></div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--danger">Refuser la demande</button></div>
+  </form>
+</div>
+<div class="overlay" id="m-reassign" hidden role="dialog" aria-modal="true" aria-labelledby="ma-t">
+  <form class="modal" id="f-reassign" novalidate>
+    <div class="modal__head"><h2 class="h2" id="ma-t">Réassigner à un autre expert</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><div class="field"><label for="ma-e">Nouvel expert</label><select class="select" id="ma-e"></select><span class="hint">Seuls les experts actifs sont proposés.</span><span class="error" id="ma-err" hidden></span></div></div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--navy">Réassigner</button></div>
+  </form>
+</div>
+
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, D = window.BNI_DATA, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  let tab = 'todo', selected = new URLSearchParams(location.search).get('ref')
+  const exName = (id) => K.experts().find((e) => e.id === id)?.name || '—'
+  const availability = (e) => e.open === 0 ? ['Disponible', 'var(--ok)'] : e.open === 1 ? ['1 demande en cours', 'var(--warn)'] : [`${e.open} demandes en cours`, 'var(--risk)']
+
+  function render() {
+    const reqs = K.reqs()
+    if (selected && tab === 'todo' && reqs.find((r) => r.ref === selected)?.status !== 'en_attente_comite') tab = 'all'
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.value === tab)))
+    const list = reqs.filter((r) => tab === 'all' || r.status === 'en_attente_comite')
+    if (!list.some((r) => r.ref === selected)) selected = list[0]?.ref
+    $('rows').innerHTML = list.map((r) => `<tr data-ref="${r.ref}" aria-selected="${r.ref === selected}" tabindex="0">
+      <td class="strong nowrap">${r.ref}</td><td class="nowrap">${r.who}</td><td class="q"><span class="strong">${esc(r.question)}</span></td>
+      <td class="muted">${r.domain === 'fiscal' ? 'Fiscal' : 'Juridique'}</td><td class="nowrap">${r.score} %</td><td class="nowrap">${exName(r.requested)}</td>
+      <td class="muted nowrap">${r.date.split(' · ')[0]}</td><td>${K.pill(D.EXP_STATUS, r.status)}</td></tr>`).join('')
+    $('empty').hidden = list.length > 0
+    renderDetail(reqs.find((r) => r.ref === selected))
+    K.refreshNav()
+  }
+
+  function renderDetail(r) {
+    if (!r) { $('detail').innerHTML = ''; $('detail').hidden = true; return }
+    $('detail').hidden = false
+    const q = r.qid ? D.QUESTIONS.find((x) => x.id === r.qid) : null
+    const answer = r.answer || q?.answer.synthetic, sources = r.sources || q?.answer.sources.map((s) => `${s.ref} — ${s.passage}`) || []
+    const experts = K.experts().filter((e) => e.specialty === r.domain)
+    const pending = window.BNI_COMITE.accounts().filter((a) => a.status === 'en_attente' && a.specialty === r.domain)
+    const decide = r.status === 'en_attente_comite'
+    const decided = r.status === 'refusee' ? `<div class="notice notice--risk">${ico('alert')}<span><b>Refusée par ${r.decidedBy} le ${r.decidedAt}.</b> Motif : ${esc(r.refusal)}</span></div>`
+      : r.status !== 'en_attente_comite' ? `<div class="notice notice--info">${ico('expert')}<span>${D.EXP_STATUS[r.status][0]} — expert : <b>${exName(r.expertId)}</b>${r.decidedBy ? ` · décision de ${r.decidedBy} le ${r.decidedAt}` : ''}.</span></div>` : ''
+    $('detail').innerHTML = `
+      <header class="detail__head"><div><span class="eyebrow">${r.ref} · ${r.who} · ${r.date}</span><h2 class="h2">${esc(r.question)}</h2></div>${K.pill(D.EXP_STATUS, r.status)}</header>
+      ${decided ? `<section>${decided}</section>` : ''}
+      <section><h3>Réponse de l’assistant</h3>
+        <p style="margin-bottom:8px"><span class="status s-${r.score >= 80 ? 'ok' : r.score >= 50 ? 'warn' : 'risk'}">${ico(r.score >= 50 ? 'alert' : 'forward')}Fiabilité simulée ${r.score} % · ${r.score >= 80 ? 'catégorie 1' : r.score >= 50 ? 'catégorie 2' : 'catégorie 3'}</span></p>
+        <p>${answer ? esc(answer) : '<span class="muted">Aucune réponse fiable fournie.</span>'}</p></section>
+      <section><h3>Sources disponibles</h3>${sources.length ? `<ul>${sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : '<p class="muted">Aucune source exploitable.</p>'}</section>
+      <section><dl class="kv"><dt>Motif de l’escalade</dt><dd>${esc(r.motif)}</dd><dt>Commentaire du collaborateur</dt><dd>${r.comment ? esc(r.comment) : '<span class="muted">Aucun</span>'}</dd><dt>Expert demandé</dt><dd>${exName(r.requested)}</dd></dl></section>
+      <section><h3>Experts ${r.domain === 'fiscal' ? 'fiscaux' : 'juridiques'} — disponibilité indicative</h3>
+        <div class="experts-pick" role="radiogroup" aria-label="Expert à qui transmettre">
+          ${experts.map((e) => { const [l, c] = availability(e); return `<label><input type="radio" name="pick" value="${e.id}" ${e.id === (r.expertId || r.requested) ? 'checked' : ''} ${decide ? '' : 'disabled'} /><span><b>${e.name}${e.id === r.requested ? ' <span class="small muted">(demandé)</span>' : ''}</b><small>Spécialité ${e.specialty} · ${e.done} réponses traitées</small></span><span class="avail"><i style="background:${c}"></i>${l}</span></label>` }).join('')}
+          ${pending.map((a) => `<label class="is-off"><input type="radio" disabled /><span><b>${a.name}</b><small>Compte en attente de validation — non sélectionnable</small></span><span class="avail muted">Inactif</span></label>`).join('')}
+        </div>
+        <p class="small muted" style="margin-top:8px">Disponibilité calculée sur le nombre de demandes en cours (indicatif).</p></section>
+      <div class="decision">
+        <span class="spacer"></span>
+        ${decide ? `<button class="btn btn--danger" data-act="refuse">Refuser la demande</button>
+          <button class="btn btn--ghost" data-act="reassign">${ico('users')}Réassigner à un autre expert</button>
+          <button class="btn btn--primary" data-act="approve">${ico('send')}Approuver et transmettre à l’expert</button>`
+          : r.status === 'assignee' ? `<button class="btn btn--ghost" data-act="reassign">${ico('users')}Réassigner à un autre expert</button>` : '<span class="small muted">Demande traitée.</span>'}
+      </div>`
+  }
+
+  $('rows').addEventListener('click', (e) => { const tr = e.target.closest('[data-ref]'); if (!tr) return; selected = tr.dataset.ref; history.replaceState(null, '', '?ref=' + selected); render(); $('detail').scrollIntoView({ block: 'start' }) })
+  $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-ref]')) e.target.click() })
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.value; selected = null; render() } })
+  $('detail').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act
+    if (!act) return
+    const r = K.reqs().find((x) => x.ref === selected)
+    if (act === 'approve') {
+      const pick = document.querySelector('input[name="pick"]:checked')?.value || r.requested
+      K.actions.approve(r.ref, pick)
+      toast(`${r.ref} approuvée — transmise à ${exName(pick)} ; collaborateur et expert notifiés (démonstration)`)
+      return render()
+    }
+    if (act === 'refuse') { $('mr-err').hidden = true; return openModal('m-refuse') }
+    if (act === 'reassign') {
+      const current = r.expertId || r.requested
+      $('ma-e').innerHTML = '<option value="">Sélectionner…</option>' + K.experts().filter((x) => x.id !== current).map((x) => `<option value="${x.id}">${x.name} — ${x.specialty}</option>`).join('')
+      $('ma-err').hidden = true
+      openModal('m-reassign')
+    }
+  })
+  $('f-refuse').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!$('mr-c').value.trim()) { $('mr-err').hidden = false; $('mr-err').innerHTML = `${ico('alert')}Le motif du refus est obligatoire.`; return $('mr-c').focus() }
+    K.actions.refuseReq(selected, $('mr-c').value.trim()); closeModal($('m-refuse'))
+    toast(`${selected} refusée — motif communiqué au collaborateur`); render()
+  })
+  $('f-reassign').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!$('ma-e').value) { $('ma-err').hidden = false; $('ma-err').innerHTML = `${ico('alert')}Choisissez un expert.`; return $('ma-e').focus() }
+    K.actions.reassign(selected, $('ma-e').value); const n = exName($('ma-e').value); closeModal($('m-reassign'))
+    toast(`${selected} réassignée à ${n}`); render()
+  })
+  render()
+})()
+</script>
+</body>
+</html>

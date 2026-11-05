@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Connexion · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/auth.css" />
+</head>
+<body>
+<div class="auth">
+  <!-- Identité -->
+  <aside class="auth__brand" aria-label="Présentation de BNI-AI">
+    <img src="../public/logo-amen-dark.png" alt="Amen Invest" />
+    <div>
+      <h1 class="h1">BNI-AI</h1>
+      <p class="tagline">Bibliothèque normative intelligente : la réglementation, le droit et la fiscalité utiles aux équipes d’Amen Invest, au même endroit.</p>
+    </div>
+    <ul class="auth__points">
+      <li><svg class="i"><use href="#i-chat"/></svg><span><b>Assistant réglementaire</b> — réponses sourcées avec un indice de fiabilité, en français et en arabe.</span></li>
+      <li><svg class="i"><use href="#i-radar"/></svg><span><b>Veille validée</b> — nouveautés examinées par le comité des risques avant publication.</span></li>
+      <li><svg class="i"><use href="#i-expert"/></svg><span><b>Expertise</b> — transmission des questions sensibles à des experts juridiques et fiscaux.</span></li>
+    </ul>
+    <p class="auth__legal">Prototype de démonstration · usage interne Amen Invest · aucune donnée réelle</p>
+  </aside>
+
+  <!-- Formulaire -->
+  <div class="auth__main">
+    <div class="auth__top">
+      <span class="logo-light" style="display:block"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></span>
+      <span class="small muted"><b style="color:var(--navy)">BNI-AI</b> · Bibliothèque normative</span>
+    </div>
+    <div class="auth__body">
+      <div class="auth__form">
+        <div>
+          <span class="overline">Collaborateurs et experts</span>
+          <h2 class="h1" style="margin-top:6px">Connexion</h2>
+          <p class="lead">Connectez-vous avec votre compte Amen Invest ou votre compte expert.</p>
+        </div>
+
+        <div class="notice notice--risk" id="form-error" role="alert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></div>
+        <div class="notice notice--ok" id="form-ok" role="status" hidden><svg class="i"><use href="#i-check"/></svg><span></span></div>
+        <div class="notice notice--info" id="forgot-info" role="status" hidden><svg class="i"><use href="#i-alert"/></svg><span><b>Fonctionnalité de démonstration.</b> La réinitialisation réelle du mot de passe n’est pas activée dans ce prototype.</span></div>
+
+        <form id="login" novalidate style="display:grid;gap:16px">
+          <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="username" placeholder="prenom.nom@ameninvest.com.tn" aria-describedby="email-err" />
+            <span class="error" id="email-err" hidden></span>
+          </div>
+          <div class="field">
+            <label for="password">Mot de passe</label>
+            <div class="pw">
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-err" />
+              <button type="button" id="pw-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button>
+            </div>
+            <span class="error" id="password-err" hidden></span>
+          </div>
+          <div class="row-between">
+            <label class="check"><input type="checkbox" id="remember" checked /> Se souvenir de moi</label>
+            <button type="button" class="textlink" id="forgot">Mot de passe oublié</button>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Se connecter</button>
+        </form>
+
+        <p class="center">Pas encore de compte ? <a class="textlink" href="inscription.html">Créer un compte</a></p>
+
+        <!-- Sélecteur de démonstration -->
+        <section class="demo-box" aria-labelledby="demo-title">
+          <div class="demo-box__head">
+            <span class="eyebrow" id="demo-title">Comptes de démonstration</span>
+            <span>Prototype uniquement</span>
+          </div>
+          <ul class="demo-list" id="demo-list"></ul>
+          <p>Mot de passe de démonstration : <code>Demo2026!</code> · pour tester un compte expert en attente de validation : <code>nouveau.expert@cabinet.tn</code></p>
+        </section>
+      </div>
+    </div>
+    <div class="auth__foot"><span>Prototype BNI-AI — la sécurité réelle est hors périmètre.</span><a class="link-blue" href="index.html">Sommaire des maquettes</a></div>
+  </div>
+</div>
+
+<script src="assets/bni.js"></script>
+<script>
+  (function () {
+    const { DEMO_USERS, DEMO_PASSWORD, HOME, session, ico, ready } = window.BNI
+    const LABEL = { collaborateur: 'Collaborateur', comite: 'Comité des risques', expert_juridique: 'Expert juridique', expert_fiscal: 'Expert fiscal' }
+    const $ = (id) => document.getElementById(id)
+    const form = $('login'), email = $('email'), pw = $('password')
+
+    // Liste des comptes de démonstration (4 rôles)
+    $('demo-list').innerHTML = DEMO_USERS.filter((u) => !u.demoHidden).map((u, i) => `
+      <li><button type="button" data-demo="${i}">
+        <span class="avatar">${u.first[0]}${u.last[0]}</span>
+        <span><b>${LABEL[u.role]}</b><small>${u.first} ${u.last} · ${u.email}</small></span>
+        ${ico('arrow')}
+      </button></li>`).join('')
+
+    function setFieldError(input, msg) {
+      const err = $(input.id + '-err')
+      input.setAttribute('aria-invalid', msg ? 'true' : 'false')
+      err.hidden = !msg
+      err.innerHTML = msg ? `${ico('alert')}${msg}` : ''
+    }
+    function showNotice(id, msg) {
+      ;['form-error', 'form-ok', 'forgot-info'].forEach((n) => ($(n).hidden = n !== id))
+      if (msg) $(id).querySelector('span').textContent = msg
+    }
+
+    // Connexion réussie : session simulée puis redirection vers l'espace du rôle
+    function signIn(user, remember) {
+      session.set(user.role, remember)
+      const home = HOME[user.role]
+      if (ready(home.href)) {
+        showNotice('form-ok', `Connexion réussie. Redirection vers l’espace ${LABEL[user.role].toLowerCase()}…`)
+        setTimeout(() => (location.href = home.href), 700)
+      } else {
+        showNotice('form-ok', '')
+        $('form-ok').querySelector('span').innerHTML = `<b>Connexion réussie — ${user.first} ${user.last} (${LABEL[user.role]}).</b> L’espace ${LABEL[user.role].toLowerCase()} sera maquetté au lot ${home.lot}. <a class="link-blue" href="profil.html?role=${user.role}">Voir le profil</a>`
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault()
+      showNotice(null)
+      const v = email.value.trim()
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+      setFieldError(email, emailOk ? '' : (v ? 'E-mail invalide' : 'Adresse e-mail requise'))
+      setFieldError(pw, pw.value.length >= 6 ? '' : 'Mot de passe requis')
+      if (!emailOk) return email.focus()
+      if (pw.value.length < 6) return pw.focus()
+      // Mêmes règles et messages que useAppStore.login
+      const user = DEMO_USERS.find((u) => u.email.toLowerCase() === v.toLowerCase())
+      if (!user || pw.value !== DEMO_PASSWORD) return showNotice('form-error', 'Identifiants incorrects.')
+      // Décision du comité prise pendant la démonstration (comite-comptes-experts.html)
+      let status = user.status
+      try { const o = (JSON.parse(sessionStorage.getItem('bni-maquette-comite') || '{}').accounts || {})[user.id]; if (o) status = o.status === 'refuse' ? 'refuse' : o.status } catch {}
+      if (status === 'en_attente') return showNotice('form-error', 'Votre compte est en attente de validation du comité des risques.')
+      if (status !== 'actif') return showNotice('form-error', 'Ce compte n’est pas actif.')
+      signIn(user, $('remember').checked)
+    })
+    ;[email, pw].forEach((i) => i.addEventListener('input', () => setFieldError(i, '')))
+
+    $('pw-toggle').addEventListener('click', (e) => {
+      const b = e.currentTarget, show = pw.type === 'password'
+      pw.type = show ? 'text' : 'password'
+      b.setAttribute('aria-pressed', String(show))
+      b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe')
+      b.innerHTML = ico(show ? 'eyeoff' : 'eye')
+    })
+    $('forgot').addEventListener('click', () => showNotice('forgot-info'))
+
+    // Sélecteur de démonstration : remplit le formulaire et connecte directement (comme loginAs)
+    $('demo-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-demo]')
+      if (!b) return
+      const user = DEMO_USERS.filter((u) => !u.demoHidden)[+b.dataset.demo]
+      email.value = user.email
+      pw.value = DEMO_PASSWORD
+      ;[email, pw].forEach((i) => setFieldError(i, ''))
+      signIn(user, true)
+    })
+  })()
+</script>
+</body>
+</html>

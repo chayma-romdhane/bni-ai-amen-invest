@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rapports personnalisés · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>.kpis { --cols: 5; margin-bottom: 28px; } tr.is-todo { background: #FFFBF2; } @media (max-width: 1100px) { .kpis { --cols: 3; } .kpis .kpi:nth-child(4) { padding-left: 0; border-left: 0; } .kpis .kpi:nth-child(n+4) { border-top: 1px solid var(--line); } } @media (max-width: 860px) { .kpis { --cols: 2; } }</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite expert_fiscal" data-role-default="collaborateur" data-page="dossiers" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Conseil patrimonial et fiscal</span>
+          <h1 class="h1" id="h">Rapport personnalisé — Conseil patrimonial et fiscal</h1>
+          <p class="lead" id="lead">Saisissez la situation d’un client, contrôlez les données, simulez l’impôt et générez un rapport de recommandations à faire valider par un expert fiscal.</p>
+        </div>
+        <a class="btn btn--primary" href="conseil-dossier.html" id="create"><svg class="i"><use href="#i-plus"/></svg>Nouveau dossier client</a>
+      </section>
+      <div class="notice notice--demo" style="margin-bottom:20px"><svg class="i"><use href="#i-alert"/></svg><span><b>Dossiers fictifs</b> : ils ne correspondent à aucun client réel. Les calculs utilisent des paramètres fiscaux de démonstration, qui ne constituent pas le barème officiel tunisien.</span></div>
+      <section class="kpis" id="kpis" aria-label="Indicateurs"></section>
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Dossiers</h2>
+        <div class="tabs" role="tablist" id="tabs" style="margin-top:6px">
+          <button role="tab" aria-selected="true" data-value="files">Dossiers clients</button>
+          <button role="tab" aria-selected="false" data-value="todo">À valider</button>
+          <button role="tab" aria-selected="false" data-value="history">Historique des rapports et simulations</button>
+        </div>
+        <div class="table-wrap" id="files-wrap"><table class="data">
+          <thead><tr><th>Client</th><th>Année · déclaration</th><th>Conseiller</th><th>Dernière modification</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="table-wrap" id="hist-wrap" hidden><table class="data">
+          <thead><tr><th>Date</th><th>Dossier</th><th>Événement</th><th>Par</th><th><span class="sr-only">Lien</span></th></tr></thead>
+          <tbody id="hist"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucun dossier</p></div>
+      </section>
+      <section class="panel" style="margin-top:24px" aria-labelledby="tools-t" id="tools">
+        <div class="panel__head"><h2 class="h2" id="tools-t">Outils de simulation</h2></div>
+        <div class="panel__body"><div class="btn-row">
+          <a class="btn btn--ghost" href="conseil-declaration.html"><svg class="i"><use href="#i-file"/></svg>Déclaration annuelle de revenus</a>
+          <a class="btn btn--ghost" href="conseil-fortune.html"><svg class="i"><use href="#i-gem"/></svg>Impôt sur la fortune</a>
+          <a class="btn btn--ghost" href="conseil-cea.html"><svg class="i"><use href="#i-piggy"/></svg>Simulateur CEA</a>
+        </div></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — dossiers fictifs ; simulations indicatives non certifiées.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE
+  const $ = (id) => document.getElementById(id)
+  const role = document.body.dataset.role, isExpert = role === 'expert_fiscal', isCollab = role === 'collaborateur'
+  if (!isCollab) { $('create').hidden = true; $('tools').hidden = true }
+  if (isExpert) { $('h').textContent = 'Rapports à valider'; $('lead').textContent = 'Rapports personnalisés soumis par les conseillers. Vérifiez les calculs, les hypothèses et les recommandations avant de les valider.' }
+  if (role === 'comite') $('lead').textContent = 'Consultation des dossiers clients fictifs et de leurs rapports (lecture seule).'
+  let tab = isExpert ? 'todo' : 'files'
+  const all = C.all()
+  const n = (f) => all.filter(f).length
+  const kpi = (l, v, h) => `<div class="kpi"><div class="kpi__label">${l}</div><div class="kpi__value">${v}</div><div class="kpi__hint">${h}</div></div>`
+  $('kpis').innerHTML = [kpi('Dossiers créés', all.length, 'clients fictifs'), kpi('En préparation', n((f) => f.status === 'en_preparation'), 'saisie en cours'),
+    kpi('Simulations effectuées', n((f) => f.simulatedAt), 'au moins une simulation'), kpi('Rapports générés', n((f) => f.reportAt), 'depuis la création'),
+    kpi('En attente de validation', n((f) => f.status === 'en_attente_validation'), 'par un expert fiscal')].join('')
+
+  function render() {
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.value === tab)))
+    $('files-wrap').hidden = tab === 'history'; $('hist-wrap').hidden = tab !== 'history'
+    if (tab === 'history') {
+      const ev = []
+      all.forEach((f) => {
+        if (f.simulatedAt) ev.push([f.simulatedAt, f, 'Simulation fiscale enregistrée', f.author])
+        if (f.reportAt) ev.push([f.reportAt, f, 'Rapport personnalisé généré', f.author])
+        if (f.submittedAt) ev.push([f.submittedAt, f, 'Rapport soumis à validation', f.author])
+        if (f.validatedAt) ev.push([f.validatedAt, f, 'Rapport validé', f.validatedBy])
+      })
+      const MONTHS = { 'janv.': 0, 'févr.': 1, mars: 2, 'avr.': 3, mai: 4, juin: 5, 'juil.': 6, 'août': 7, 'sept.': 8, 'oct.': 9, 'nov.': 10, 'déc.': 11 }
+      const d = (s) => { const [dd, m, y] = s.split(' · ')[0].split(' '); return new Date(+y, MONTHS[m], +dd).getTime() }
+      ev.sort((a, b) => d(b[0]) - d(a[0]))
+      $('hist').innerHTML = ev.map(([date, f, what, who]) => `<tr><td class="muted nowrap">${date}</td><td class="strong nowrap">${f.ref}<span class="sub">${f.first} ${f.last}</span></td><td>${what}</td><td class="nowrap">${who}</td>
+        <td class="nowrap">${f.reportAt ? `<a class="btn btn--ghost btn--sm" href="conseil-rapport.html?id=${f.id}">Rapport</a>` : ''}</td></tr>`).join('')
+      $('empty').hidden = ev.length > 0
+      return
+    }
+    const list = all.filter((f) => tab === 'files' || f.status === 'en_attente_validation')
+    $('rows').innerHTML = list.map((f) => {
+      const todo = isExpert && f.status === 'en_attente_validation'
+      const actions = []
+      if (f.reportAt) actions.push(`<a class="btn btn--${todo ? 'primary' : 'ghost'} btn--sm" href="conseil-rapport.html?id=${f.id}">${todo ? 'Examiner le rapport' : 'Rapport'}</a>`)
+      if (isCollab && ['en_preparation', 'simulation_effectuee', 'rapport_genere'].includes(f.status)) actions.push(`<a class="btn btn--ghost btn--sm" href="conseil-dossier.html?id=${f.id}">${f.status === 'en_preparation' ? 'Continuer' : 'Modifier'}</a>`)
+      return `<tr class="${todo ? 'is-todo' : ''}"><td><span class="strong">${f.first} ${f.last}</span><span class="sub">${f.ref} · ${f.resident ? 'résident' : 'non-résident'}</span></td>
+        <td class="muted">${f.year}<span class="sub">${C.DECL[f.decl].label}</span></td><td class="nowrap">${f.author}</td><td class="muted nowrap">${f.updated}</td>
+        <td>${K.pill(C.STATUS, f.status)}${f.validatedBy ? `<span class="sub">par ${f.validatedBy}</span>` : ''}</td><td class="nowrap"><div class="btn-row">${actions.join('') || '<span class="small muted">—</span>'}</div></td></tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+  }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.value; render() } })
+  render()
+})()
+</script>
+</body>
+</html>

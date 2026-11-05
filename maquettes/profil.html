@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Profil · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<style>
+  .content { max-width: 960px; }
+  .preview { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .preview a { font-size: 12.5px; color: var(--blue); }
+  .preview a[aria-current="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--green-logo); }
+  .identity { display: flex; gap: 20px; align-items: center; padding: 24px; flex-wrap: wrap; }
+  .identity .avatar { width: 64px; height: 64px; font-size: 20px; font-family: var(--serif); }
+  .identity .h2 { font-size: 24px; }
+  .identity p { margin: 4px 0 0; color: var(--ink-2); }
+  .identity .pills { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .dl { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+  .dl dt, .dl dd { padding: 13px 0; border-top: 1px solid var(--line-soft); margin: 0; font-size: 13.5px; }
+  .dl dt { color: var(--ink-3); }
+  .dl dd { color: var(--ink); font-weight: 500; }
+  .dl dt:first-of-type, .dl dt:first-of-type + dd { border-top: 0; }
+  .settings { display: grid; }
+  .setting { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 22px; flex-wrap: wrap; }
+  .setting + .setting { border-top: 1px solid var(--line-soft); }
+  .setting b { display: block; font-weight: 500; }
+  .setting p { margin: 3px 0 0; font-size: 13px; color: var(--ink-3); max-width: 520px; }
+  @media (max-width: 860px) { .dl { grid-template-columns: minmax(0, 1fr); } .dl dd { border-top: 0; padding-top: 0; } .identity .pills { margin-left: 0; } .setting { padding: 16px; } }
+</style>
+</head>
+<body data-role="auto" data-page="profil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <nav class="preview notice--demo" style="padding:8px 12px;border-radius:8px" aria-label="Aperçu maquette">
+        <span class="eyebrow" style="margin:0">Aperçu maquette</span>
+        <a href="profil.html?role=collaborateur">Collaborateur</a>
+        <a href="profil.html?role=comite">Comité des risques</a>
+        <a href="profil.html?role=expert_juridique">Expert juridique</a>
+        <a href="profil.html?role=expert_fiscal">Expert fiscal</a>
+      </nav>
+
+      <section class="page-head" style="margin-bottom:24px">
+        <div>
+          <span class="overline">Compte de démonstration</span>
+          <h1 class="h1" id="title">Profil et paramètres</h1>
+          <p class="lead">Consultez les informations de votre compte. Elles sont gérées par Amen Invest et ne sont pas modifiables ici.</p>
+        </div>
+      </section>
+
+      <div class="stack">
+        <section class="panel" aria-label="Identité">
+          <div class="identity" id="identity"></div>
+          <div class="panel__body" style="padding-top:0"><dl class="dl" id="facts"></dl></div>
+        </section>
+
+        <section class="panel" id="specialty-panel" hidden aria-labelledby="sp-title">
+          <div class="panel__head"><h2 class="h2" id="sp-title">Spécialité</h2></div>
+          <div class="panel__body"><p style="margin:0;color:var(--ink-2)" id="sp-text"></p></div>
+        </section>
+
+        <section class="panel settings" aria-labelledby="set-title">
+          <div class="panel__head" style="padding-bottom:6px"><h2 class="h2" id="set-title">Session et données</h2></div>
+          <div class="setting">
+            <div><b>Session</b><p id="session-text"></p></div>
+            <a class="btn btn--ghost" href="connexion.html" data-logout><svg class="i"><use href="#i-logout"/></svg>Se déconnecter</a>
+          </div>
+          <div class="setting">
+            <div><b>Données de démonstration</b><p>Rétablit les comptes, questions, demandes et documents fictifs de départ. Les saisies effectuées dans le prototype seront effacées.</p></div>
+            <button class="btn btn--danger" data-open="m-reset">Réinitialiser les données démo</button>
+          </div>
+        </section>
+      </div>
+
+      <footer class="disclaimer">
+        <span>Prototype BNI-AI — comptes fictifs ; la gestion réelle des comptes et la sécurité sont hors périmètre.</span>
+        <span>Amen Invest · usage interne</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="m-reset" hidden role="dialog" aria-modal="true" aria-labelledby="m-reset-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="m-reset-t">Réinitialiser les données de démonstration ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">Toutes les actions effectuées dans le prototype (questions, demandes, décisions, lettres, dossiers) seront remplacées par le jeu de données fictif initial. Cette action ne concerne que ce navigateur.</p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--navy" data-submit data-toast="Données de démonstration réinitialisées">Réinitialiser</button></div>
+  </div>
+</div>
+
+<script src="assets/bni.js"></script>
+<script>
+  (function () {
+    const { DEMO_USERS, session } = window.BNI
+    const role = document.body.dataset.role
+    const u = DEMO_USERS.find((x) => x.role === role && !x.demoHidden)
+    const LABEL = { collaborateur: 'Collaborateur', comite: 'Comité des risques', expert_juridique: 'Expert juridique', expert_fiscal: 'Expert fiscal' }
+    const isExpert = role.startsWith('expert')
+    const $ = (id) => document.getElementById(id)
+
+    document.title = (isExpert ? 'Profil et spécialité' : 'Profil et paramètres') + ' · BNI-AI (maquette)'
+    $('title').textContent = isExpert ? 'Profil et spécialité' : 'Profil et paramètres'
+    document.querySelectorAll('.preview a').forEach((a) => a.setAttribute('aria-current', String(a.href.endsWith('role=' + role))))
+
+    $('identity').innerHTML = `
+      <span class="avatar">${u.first[0]}${u.last[0]}</span>
+      <div><h2 class="h2">${u.first} ${u.last}</h2><p>${LABEL[role]}${u.department && u.department !== LABEL[role] ? ' · ' + u.department : ''}</p></div>
+      <div class="pills"><span class="pill pill--ok">Compte actif</span><span class="demo-tag">Compte fictif</span></div>`
+    const rows = [
+      ['Adresse e-mail', u.email],
+      u.matricule && ['Matricule', u.matricule],
+      ['Rôle', LABEL[role]],
+      u.department && ['Département', u.department],
+      u.specialty && ['Spécialité', u.specialty],
+      ['Statut du compte', 'Actif'],
+      ['Compte créé le', u.created],
+    ].filter(Boolean)
+    $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
+
+    if (isExpert) {
+      $('specialty-panel').hidden = false
+      const dom = role === 'expert_fiscal' ? 'fiscal' : 'juridique'
+      $('sp-text').textContent = `Vous recevez les demandes d’expertise du domaine ${dom} une fois approuvées par le comité des risques.`
+    }
+
+    const s = session.get()
+    $('session-text').textContent = s && s.role === role
+      ? `Connecté avec le compte de démonstration ${LABEL[role].toLowerCase()}. « Se souvenir de moi » : ${s.remember ? 'activé (session conservée dans ce navigateur)' : 'désactivé (session fermée à la fermeture de l’onglet)'}.`
+      : 'Aperçu de maquette : aucune session de démonstration ouverte pour ce rôle.'
+  })()
+</script>
+</body>
+</html>

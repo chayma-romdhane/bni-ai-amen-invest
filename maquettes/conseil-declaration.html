@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Déclaration annuelle de revenus · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1120px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .calc td, .calc th { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .calc th { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+  .calc .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calc tr.total td { font-weight: 600; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: 0; }
+  .form-doc { border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 28px 32px; }
+  .form-doc header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--navy); padding-bottom: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .form-doc header .demo-tag { align-self: flex-start; }
+  .form-doc header b { font-family: var(--serif); font-size: 19px; color: var(--navy); font-weight: 500; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+  .line .input { height: 34px; text-align: right; }
+  .line.is-ok .input { border-color: #BFD8C2; background: #F6FAF6; }
+  @media (max-width: 960px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) { .line { grid-template-columns: minmax(0, 1fr); gap: 4px; } .form-doc { padding: 18px; } }
+  @media print { .no-print, .page-head, .notice, #params-panel { display: none !important; } .form-doc { border: 0; padding: 0; } .two { display: block; } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite expert_fiscal" data-role-default="collaborateur" data-page="declaration" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:18px"><div><span class="overline">Conseil patrimonial et fiscal</span><h1 class="h1">Déclaration annuelle de revenus</h1><p class="lead">Préparez une déclaration préremplie de démonstration à partir d’un dossier client fictif. Elle reste modifiable, doit être vérifiée ligne par ligne et peut être intégrée en annexe du rapport du dossier.</p></div></section>
+      <div class="notice notice--demo" style="margin-bottom:18px"><svg class="i"><use href="#i-alert"/></svg><span>Document de démonstration : il ne remplace pas le formulaire officiel et n’est transmis à aucune administration.</span></div>
+      <div class="two">
+        <section class="panel no-print" aria-labelledby="p1" id="params-panel">
+          <div class="panel__head"><h2 class="h2" id="p1">Paramètres et saisie</h2></div>
+          <div class="panel__body" style="display:grid;gap:16px">
+            <div class="form-grid">
+              <div class="field span-2"><label for="file">Dossier client fictif</label><select class="select" id="file"></select></div>
+              <div class="field"><label for="year">Année fiscale</label><select class="select" id="year"><option>2025</option><option>2024</option></select></div>
+              <div class="field"><label for="type">Type de déclaration</label><select class="select" id="type"></select></div>
+            </div>
+            <div class="form-grid" id="fields"></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="p2">
+          <div class="panel__head no-print"><h2 class="h2" id="p2">Base imposable et impôt estimés</h2></div>
+          <div class="panel__body" id="calc"></div>
+        </section>
+      </div>
+      <section class="panel" style="margin-top:24px" aria-labelledby="p3">
+        <div class="panel__head no-print"><h2 class="h2" id="p3">Déclaration préremplie</h2><span class="small muted" id="verified" role="status"></span></div>
+        <div class="panel__body" id="decl"><div class="btn-row"><button class="btn btn--primary" id="prepare" type="button"><svg class="i"><use href="#i-file"/></svg>Préparer la déclaration préremplie</button></div></div>
+      </section>
+      <footer class="disclaimer no-print"><span>Prototype BNI-AI — déclaration de démonstration ; barème repris du simulateur Amen Invest, à valider.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE, { ico, toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const T = C.fmtTND
+  const files = C.all()
+  $('file').innerHTML = files.map((f) => `<option value="${f.id}">${C.fileLabel(f)}</option>`).join('')
+  $('type').innerHTML = Object.entries(C.DECL).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')
+  const FIELDS = { salaries: 'Revenus d’activité (TND)', mobile: 'Revenus mobiliers (TND)', gains: 'Plus-values de cession (TND)' }
+  let v = {}, prepared = null
+  function load() {
+    const f = C.get($('file').value)
+    $('type').value = f.decl; $('year').value = f.year
+    v = { salaries: C.sum(f.salaries), mobile: C.sum(f.mobile), gains: f.gains.reduce((t, g) => t + C.gainOf(g), 0), country: f.country, situation: f.situation }
+    prepared = null; renderFields(); renderCalc(); renderDecl()
+  }
+  const show = (k) => C.DECL[$('type').value].show.includes(k)
+  function renderFields() {
+    $('fields').innerHTML = Object.entries(FIELDS).filter(([k]) => show(k)).map(([k, l]) => `<div class="field"><label for="v-${k}">${l}</label><input class="input" type="number" min="0" id="v-${k}" data-v="${k}" value="${v[k]}" /></div>`).join('')
+      + (show('situation') ? `<div class="field"><label for="v-situation">Situation personnelle</label><input class="input" id="v-situation" data-v="situation" value="${v.situation || ''}" /></div>` : '')
+      + (show('country') ? `<div class="field"><label for="v-country">Pays de résidence</label><input class="input" id="v-country" data-v="country" value="${v.country || ''}" /></div>` : '')
+  }
+  const temp = () => ({ decl: $('type').value, situation: v.situation, cea: C.get($('file').value).cea, salaries: show('salaries') ? [{ label: 'Revenus d’activité', amount: +v.salaries || 0 }] : [], mobile: show('mobile') ? [{ label: 'Revenus mobiliers', amount: +v.mobile || 0 }] : [], gains: show('gains') ? [{ label: 'Plus-values de cession', sale: +v.gains || 0, cost: 0 }] : [] })
+  function renderCalc() {
+    const s = C.simulate(temp())
+    $('calc').innerHTML = `<table class="calc"><tbody>${s.lines.map((l) => `<tr><td>${l.label}</td><td class="num">${T(l.amount)}</td></tr>`).join('')}${s.deductionLines.map((d) => `<tr><td>${d.label}</td><td class="num">− ${T(d.amount)}</td></tr>`).join('')}<tr class="total"><td>Base imposable estimée</td><td class="num">${T(s.base)}</td></tr><tr class="total"><td>Impôt simulé</td><td class="num">${T(s.tax)}</td></tr></tbody></table>
+      ${s.validated ? '' : '<div class="notice notice--warn" style="margin-top:14px"><svg class="i"><use href="#i-alert"/></svg><span>Barème et déductions repris du simulateur Amen Invest, non encore validés par un expert fiscal : montants indicatifs.</span></div>'}`
+    return s
+  }
+  function renderDecl() {
+    if (!prepared) { $('decl').innerHTML = `<div class="btn-row"><button class="btn btn--primary" id="prepare" type="button">${ico('file')}Préparer la déclaration préremplie</button></div>`; $('verified').textContent = ''; return }
+    const f = C.get($('file').value), s = C.simulate(temp())
+    const ok = prepared.lines.filter((l) => l.ok).length
+    $('verified').textContent = `${ok} ligne${ok > 1 ? 's' : ''} vérifiée${ok > 1 ? 's' : ''} sur ${prepared.lines.length}`
+    $('decl').innerHTML = `<div class="form-doc"><header><div><b>${C.DECL[$('type').value].label} — ${$('year').value}</b><div class="small muted">Contribuable : ${f.first} ${f.last} · ${f.ref} · ${f.resident ? 'résident' : 'non-résident'}</div></div><span class="demo-tag">Document de démonstration</span></header>
+      ${prepared.lines.map((l, i) => `<div class="line ${l.ok ? 'is-ok' : ''}"><label for="dl-${i}">${l.label}</label><input class="input" type="number" id="dl-${i}" data-line="${i}" value="${l.value}" /><label class="check"><input type="checkbox" data-ok="${i}" ${l.ok ? 'checked' : ''} /> Vérifié</label></div>`).join('')}
+      <div class="line"><b>Base imposable estimée</b><b style="text-align:right">${T(prepared.lines.reduce((t, l) => t + (+l.value || 0), 0))}</b><span></span></div>
+      <p class="small muted" style="margin-top:12px">Préparée le 26 oct. 2026 par Amine Ben Salah. Montants modifiables ; chaque ligne doit être vérifiée avec les justificatifs avant usage.</p>
+      <div class="btn-row no-print" style="margin-top:14px;align-items:center"><button class="btn btn--primary" id="save" type="button" ${C.locked(f) ? 'disabled' : ''}>${ico('report')}Intégrer au rapport</button><button class="btn btn--ghost" id="print" type="button">${ico('print')}Imprimer / exporter (PDF)</button><span class="small muted">${C.injectState(f, 'declaration')}</span></div></div>`
+  }
+  $('file').addEventListener('change', load)
+  $('type').addEventListener('change', () => { prepared = null; renderFields(); renderCalc(); renderDecl() })
+  $('fields').addEventListener('input', (e) => { const k = e.target.dataset.v; if (!k) return; v[k] = e.target.type === 'number' ? +e.target.value : e.target.value; renderCalc() })
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#prepare')) {
+      const s = C.simulate(temp())
+      prepared = { lines: [...s.lines.map((l) => ({ label: l.kind, value: l.amount, ok: false })), ...s.deductionLines.map((d) => ({ label: d.label, value: -d.amount, ok: false }))] }
+      renderDecl(); toast('Déclaration préremplie préparée — à vérifier ligne par ligne'); $('dl-0')?.focus()
+    }
+    if (e.target.closest('#print')) window.print()
+    if (e.target.closest('#save')) {
+      const f = C.get($('file').value); C.actions.inject(f.id, 'declaration', { decl: $('type').value, year: +$('year').value }, prepared.lines, 'Amine Ben Salah')
+      toast(C.injectToast(f)); renderDecl()
+    }
+  })
+  $('decl').addEventListener('input', (e) => { const i = e.target.dataset.line; if (i === undefined) return; prepared.lines[+i].value = +e.target.value; prepared.lines[+i].ok = false; renderDecl(); $('dl-' + i).focus() })
+  $('decl').addEventListener('change', (e) => { const i = e.target.dataset.ok; if (i === undefined) return; prepared.lines[+i].ok = e.target.checked; renderDecl() })
+  const pre = new URLSearchParams(location.search).get('id')
+  $('file').value = pre && C.get(pre) ? pre : C.firstEditable()
+  load()
+})()
+</script>
+</body>
+</html>

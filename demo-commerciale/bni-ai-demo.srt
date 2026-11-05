@@ -1,0 +1,167 @@
+1
+00:00:01,200 --> 00:00:03,678
+Et si toute votre connaissance réglementaire
+
+2
+00:00:03,698 --> 00:00:06,333
+devenait accessible en quelques instants ?
+
+3
+00:00:07,500 --> 00:00:12,265
+Circulaires, instructions, procédures internes, notes fiscales…
+
+4
+00:00:12,285 --> 00:00:15,759
+L’information existe, mais elle est dispersée,
+
+5
+00:00:15,779 --> 00:00:18,688
+et chaque recherche prend du temps.
+
+6
+00:00:20,438 --> 00:00:24,972
+BNI-AI, la Bibliothèque Normative Intelligente d’Amen Invest,
+
+7
+00:00:24,992 --> 00:00:29,646
+réunit ces connaissances dans un espace unique et organisé.
+
+8
+00:00:31,196 --> 00:00:32,776
+Depuis son tableau de bord,
+
+9
+00:00:32,796 --> 00:00:35,976
+chaque collaborateur retrouve les actualités validées,
+
+10
+00:00:35,996 --> 00:00:39,683
+le suivi de ses demandes et un accès direct à l’assistant.
+
+11
+00:00:40,933 --> 00:00:45,226
+Il pose sa question en langage naturel, en français ou en arabe.
+
+12
+00:00:47,933 --> 00:00:50,273
+L’assistant répond de façon synthétique,
+
+13
+00:00:50,293 --> 00:00:53,812
+cite les références documentaires sur lesquelles il s’appuie
+
+14
+00:00:53,832 --> 00:00:56,088
+et indique un niveau de fiabilité.
+
+15
+00:00:57,738 --> 00:01:01,347
+Quand les sources ne suffisent pas, il le dit clairement.
+
+16
+00:01:01,367 --> 00:01:04,531
+La question peut alors être transmise à un expert,
+
+17
+00:01:04,551 --> 00:01:08,112
+et le collaborateur suit sa demande étape par étape.
+
+18
+00:01:09,562 --> 00:01:12,659
+L’expert juridique ou fiscal dispose du contexte,
+
+19
+00:01:12,679 --> 00:01:16,222
+de la recherche documentaire et d’un espace de rédaction
+
+20
+00:01:16,242 --> 00:01:18,846
+pour apporter une réponse argumentée.
+
+21
+00:01:20,096 --> 00:01:24,731
+Le comité des risques garde la main : chaque nouveau texte est examiné,
+
+22
+00:01:24,751 --> 00:01:28,345
+puis validé avant d’alimenter la base documentaire.
+
+23
+00:01:30,295 --> 00:01:33,026
+Pour le conseil patrimonial et fiscal,
+
+24
+00:01:33,046 --> 00:01:37,154
+BNI-AI guide le collaborateur étape par étape : situation
+
+25
+00:01:37,174 --> 00:01:41,064
+du client, revenus, patrimoine, contrôle de cohérence,
+
+26
+00:01:41,084 --> 00:01:44,447
+base imposable, puis simulation de l’impôt.
+
+27
+00:01:45,997 --> 00:01:49,126
+Les simulateurs — déclaration annuelle préremplie,
+
+28
+00:01:49,146 --> 00:01:52,464
+impôt sur la fortune et compte d’épargne en actions —
+
+29
+00:01:52,484 --> 00:01:55,504
+s’intègrent au rapport du client en un clic.
+
+30
+00:01:58,854 --> 00:02:03,325
+Le rapport personnalisé réunit les recommandations d’avantages fiscaux
+
+31
+00:02:03,345 --> 00:02:07,173
+et d’optimisation, chacune avec ses sources et ses réserves.
+
+32
+00:02:07,193 --> 00:02:11,998
+Il est validé par un expert fiscal avant toute communication au client.
+
+33
+00:02:14,048 --> 00:02:19,095
+Ainsi, chaque information passe par la plateforme : textes de la veille,
+
+34
+00:02:19,115 --> 00:02:22,825
+réponses d’experts, simulations, rapports et lettres.
+
+35
+00:02:22,845 --> 00:02:25,288
+Rien n’est diffusé sans validation,
+
+36
+00:02:25,308 --> 00:02:28,525
+et ce qui est validé alimente la base commune.
+
+37
+00:02:28,545 --> 00:02:32,455
+La connaissance est centralisée, à jour et traçable.
+
+38
+00:02:34,705 --> 00:02:39,399
+Un accès plus simple à l’information. Des réponses sourcées.
+
+39
+00:02:39,419 --> 00:02:41,677
+Une collaboration structurée.
+
+40
+00:02:41,697 --> 00:02:44,854
+Et un contrôle humain à chaque étape.
+
+41
+00:02:47,204 --> 00:02:52,419
+BNI-AI. La connaissance réglementaire, plus accessible.
+
+42
+00:02:52,439 --> 00:02:55,354
+La décision, mieux éclairée.

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Base documentaire · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>.kpis { --cols: 4; margin-bottom: 24px; }</style>
+</head>
+<body data-role="comite" data-page="base">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Documentation</span>
+          <h1 class="h1">Base documentaire</h1>
+          <p class="lead">Documents validés par le comité et utilisés par l’assistant réglementaire. Chaque document conserve sa référence, sa version et sa date d’intégration.</p>
+        </div>
+        <a class="btn btn--primary" href="comite-ajout-document.html"><svg class="i"><use href="#i-upload"/></svg>Ajouter un document</a>
+      </section>
+
+      <section class="kpis" id="kpis" aria-label="Synthèse"></section>
+
+      <section class="panel" aria-labelledby="t">
+        <h2 class="sr-only" id="t">Documents intégrés</h2>
+        <div class="toolbar">
+          <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="f-text" placeholder="Titre ou référence…" aria-label="Rechercher" /></label>
+          <select class="select" id="f-domain" aria-label="Domaine"><option value="">Tous les domaines</option></select>
+          <select class="select" id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option><option value="fr">Français</option><option value="ar">Arabe</option></select>
+          <select class="select" id="f-version" aria-label="Version"><option value="">Toutes les versions</option><option value="vigueur">En vigueur</option><option value="remplace">Remplacées</option></select>
+        </div>
+        <div class="count-line" id="count" role="status"></div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Document</th><th>Domaine</th><th>Langue</th><th>Version</th><th>Intégration</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucun document</p></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — base documentaire fictive ; aucune ingestion réelle n’est effectuée.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script>
+(function () {
+  const K = window.BNI_COMITE, D = window.BNI_DATA
+  const $ = (id) => document.getElementById(id)
+  // Une nouvelle version intégrée remplace l'ancienne (ex. : nov-p3 remplace nov-d3)
+  const replacedBy = {}
+  K.docs().filter((d) => d.status === 'integre' && d.previous?.newsId).forEach((d) => (replacedBy[d.previous.newsId] = d))
+  const base = D.NEWS.filter((n) => n.status === 'integre')
+  const pending = K.counts()
+  $('kpis').innerHTML = [
+    ['Documents intégrés', base.length, 'utilisés par l’assistant'],
+    ['Versions remplacées', Object.keys(replacedBy).length, 'conservées pour l’historique'],
+    ['En attente de validation', pending.toReview, '<a href="comite-nouveautes.html">examiner</a>'],
+    ['En attente d’intégration', pending.toIntegrate, '<a href="comite-veille.html?statut=valide">voir</a>'],
+  ].map(([l, v, h]) => `<div class="kpi"><div class="kpi__label">${l}</div><div class="kpi__value">${v}</div><div class="kpi__hint">${h}</div></div>`).join('')
+  $('f-domain').innerHTML += [...new Set(base.map((n) => n.domain))].map((d) => `<option value="${d}">${D.DOMAINS[d]}</option>`).join('')
+
+  function render() {
+    const t = $('f-text').value.trim().toLowerCase(), d = $('f-domain').value, l = $('f-lang').value, v = $('f-version').value
+    const list = base.filter((n) => (!t || (n.title + ' ' + (n.titleFr || '') + ' ' + n.ref).toLowerCase().includes(t)) && (!d || n.domain === d) && (!l || n.lang === l)
+      && (!v || (v === 'remplace') === !!replacedBy[n.id])).sort((a, b) => b.pub.localeCompare(a.pub))
+    $('rows').innerHTML = list.map((n) => {
+      const r = replacedBy[n.id]
+      return `<tr><td><span class="strong" ${n.lang === 'ar' ? 'dir="rtl" lang="ar" class="ar"' : ''}>${n.title}</span><span class="sub">${D.AUTH[n.auth].name} · ${D.TYPES[n.type]} · ${n.ref}</span></td>
+        <td class="muted nowrap">${D.DOMAINS[n.domain]}</td><td class="muted">${n.lang === 'ar' ? 'Arabe' : 'Français'}</td>
+        <td>${r ? `<span class="pill pill--risk">Remplacée</span><span class="sub">par ${r.ref}</span>` : '<span class="pill pill--ok">En vigueur</span>'}</td>
+        <td class="muted small">${n.validated}</td>
+        <td class="nowrap"><a class="btn btn--ghost btn--sm" href="collab-actualite-detail.html?id=${n.id}&role=comite">Fiche</a></td></tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+    $('count').textContent = `${list.length} document${list.length > 1 ? 's' : ''} sur ${base.length}`
+  }
+  ;['f-text', 'f-domain', 'f-lang', 'f-version'].forEach((id) => $(id).addEventListener('input', render))
+  render()
+})()
+</script>
+</body>
+</html>

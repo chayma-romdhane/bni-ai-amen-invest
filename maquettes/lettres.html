@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lettres patrimoniales · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .kpis { margin-bottom: 28px; }
+  .data .t { max-width: 360px; }
+  .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .iconbtn.sm { width: 32px; height: 32px; }
+  .iconbtn.sm .i { width: 16px; height: 16px; }
+  tr.is-todo { background: #FFFBF2; }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite" data-role-default="collaborateur" data-page="lettres" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head">
+        <div>
+          <span class="overline">Conseil patrimonial et fiscal</span>
+          <h1 class="h1">Lettres patrimoniales</h1>
+          <p class="lead" id="lead"></p>
+        </div>
+        <a class="btn btn--primary" href="lettre-assistant.html" id="create"><svg class="i"><use href="#i-plus"/></svg>Créer une lettre</a>
+      </section>
+      <div class="notice notice--demo" style="margin-bottom:20px"><svg class="i"><use href="#i-alert"/></svg><span>Prototype : les lettres sont rédigées et validées dans BNI-AI, mais <b>aucun envoi aux clients n’est simulé</b>. Les contenus réglementaires cités sont fictifs.</span></div>
+      <section class="kpis" id="kpis" aria-label="Indicateurs"></section>
+      <section class="panel" aria-labelledby="t">
+        <div class="panel__head" style="padding-bottom:6px"><h2 class="h2" id="t">Dernières lettres</h2></div>
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" aria-selected="true" data-value="">Toutes</button>
+          <button role="tab" aria-selected="false" data-value="brouillon">Brouillons</button>
+          <button role="tab" aria-selected="false" data-value="en_attente_validation">En attente de validation</button>
+          <button role="tab" aria-selected="false" data-value="validee">Validées</button>
+          <button role="tab" aria-selected="false" data-value="archivee">Archivées</button>
+        </div>
+        <div class="table-wrap"><table class="data">
+          <thead><tr><th>Lettre</th><th>Période</th><th>Public</th><th>Auteur</th><th>Mise à jour</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty" hidden><p class="h3">Aucune lettre</p></div>
+      </section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — lettres fictives ; aucun envoi client.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-archive" hidden role="dialog" aria-modal="true" aria-labelledby="ma-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="ma-t">Archiver cette lettre ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)" id="ma-txt"></p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--navy" id="do-archive">Archiver</button></div>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-lettres.js"></script>
+<script>
+(function () {
+  const L = window.BNI_LETTRES, D = window.BNI_DATA, K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const role = document.body.dataset.role, isComite = role === 'comite'
+  const WHO = isComite ? 'Nabil Gharbi' : 'Amine Ben Salah'
+  const q = (href) => href + (href.includes('?') ? '&' : '?') + 'role=' + role
+  $('create').href = q('lettre-assistant.html')
+  $('lead').textContent = isComite
+    ? 'Validez les lettres soumises par les collaborateurs. Une lettre reste au statut « Brouillon » ou « En attente de validation » tant que le comité ne l’a pas validée.'
+    : 'Créez des lettres mensuelles ou trimestrielles à partir des nouveautés validées. Validez vous-même vos lettres ou soumettez-les au comité des risques ; une lettre soumise n’est plus modifiable.'
+  let filter = new URLSearchParams(location.search).get('statut') || '', target = null
+
+  function render() {
+    const all = L.all()
+    const n = (s) => all.filter((l) => l.status === s).length
+    const kpi = (lab, v, h) => `<div class="kpi"><div class="kpi__label">${lab}</div><div class="kpi__value">${v}</div><div class="kpi__hint">${h}</div></div>`
+    $('kpis').innerHTML = [kpi('Lettres créées', all.length, `dont ${n('archivee')} archivée${n('archivee') > 1 ? 's' : ''}`), kpi('Brouillons', n('brouillon'), 'en cours de rédaction'),
+      kpi('En attente de validation', n('en_attente_validation'), isComite ? 'à examiner par le comité' : 'soumises au comité'), kpi('Lettres validées', n('validee'), 'prêtes à imprimer')].join('')
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.value === filter)))
+    const list = all.filter((l) => !filter || l.status === filter)
+      .sort((a, b) => (isComite ? (b.status === 'en_attente_validation') - (a.status === 'en_attente_validation') : 0))
+    $('rows').innerHTML = list.map((l) => {
+      const todo = isComite && l.status === 'en_attente_validation'
+      const client = L.CLIENTS.find((c) => c.id === l.client)
+      const editable = l.status === 'brouillon' && !isComite // une lettre soumise n’est plus modifiable
+      return `<tr class="${todo ? 'is-todo' : ''}"><td class="t"><span class="strong">${esc(l.title)}</span><span class="sub">${L.TYPES[l.type]}${client ? ' · ' + client.name : ''}${l.lang === 'ar' ? ' · arabe' : ''}</span></td>
+        <td class="muted nowrap">${l.period === 'mensuelle' ? 'Mensuelle' : 'Trimestrielle'}<span class="sub">${D.fmt(l.start, { month: 'short', year: 'numeric' })} – ${D.fmt(l.end, { month: 'short', year: 'numeric' })}</span></td>
+        <td class="muted">${esc(l.audience)}</td><td class="nowrap">${l.author}</td><td class="muted nowrap">${l.updated}</td>
+        <td>${K.pill(L.STATUS, l.status)}${l.validatedBy ? `<span class="sub">par ${l.validatedBy}</span>` : ''}</td>
+        <td><div class="acts">
+          ${todo ? `<a class="btn btn--primary btn--sm" href="${q('lettre-apercu.html?id=' + l.id)}">Examiner</a>` : ''}
+          ${editable ? `<a class="iconbtn sm" href="${q('lettre-assistant.html?id=' + l.id)}" title="Modifier" aria-label="Modifier ${esc(l.title)}">${ico('edit')}</a>` : ''}
+          <a class="iconbtn sm" href="${q('lettre-apercu.html?id=' + l.id)}" title="Prévisualiser" aria-label="Prévisualiser ${esc(l.title)}">${ico('eye')}</a>
+          ${!isComite ? `<button class="iconbtn sm" data-dup="${l.id}" title="Dupliquer" aria-label="Dupliquer ${esc(l.title)}">${ico('copy')}</button>` : ''}
+          ${l.status !== 'archivee' ? `<button class="iconbtn sm" data-arch="${l.id}" title="Archiver" aria-label="Archiver ${esc(l.title)}">${ico('archive')}</button>` : ''}
+        </div></td></tr>`
+    }).join('')
+    $('empty').hidden = list.length > 0
+  }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { filter = b.dataset.value; render() } })
+  $('rows').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-dup]'), a = e.target.closest('[data-arch]')
+    if (d) { const l = L.actions.duplicate(d.dataset.dup, WHO); filter = ''; render(); toast(`Lettre dupliquée : « ${l.title} » (brouillon)`) }
+    if (a) { target = L.get(a.dataset.arch); $('ma-txt').textContent = `« ${target.title} » ne sera plus modifiable ; elle restera consultable dans les lettres archivées.`; openModal('m-archive') }
+  })
+  $('do-archive').addEventListener('click', () => { L.actions.archive(target.id, WHO); closeModal($('m-archive')); toast('Lettre archivée'); render() })
+  render()
+})()
+</script>
+</body>
+</html>

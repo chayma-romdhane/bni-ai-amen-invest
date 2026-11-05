@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assistant de création de lettre · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1280px; }
+  .wiz { display: grid; gap: 20px; }
+  .step-panel .panel__body { display: grid; gap: 18px; }
+  .pick { list-style: none; margin: 0; padding: 0; }
+  .pick li + li { border-top: 1px solid var(--line-soft); }
+  .pick label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 12px 4px; cursor: pointer; }
+  .pick input { margin-top: 3px; accent-color: var(--navy); }
+  .pick b { font-weight: 500; display: block; color: var(--ink); }
+  .pick small { color: var(--ink-3); font-size: 12px; }
+  .pick .in { color: var(--ok-ink); font-weight: 500; }
+  .gen-steps { list-style: none; margin: 0; padding: 0; }
+  .gen-steps li { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13.5px; color: var(--ink-3); }
+  .gen-steps li.is-done { color: var(--ink); }
+  .gen-steps .i { width: 16px; height: 16px; }
+  .edit-grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 24px; align-items: start; }
+  .sec-edit { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+  .sec-edit + .sec-edit { margin-top: 12px; }
+  .sec-edit__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+  .sec-edit__head b { flex: 1; font-weight: 500; font-size: 13.5px; }
+  .sec-edit__head .n { font-size: 12px; color: var(--ink-3); }
+  .sec-edit textarea { border: 0; border-radius: 0 0 8px 8px; min-height: 90px; }
+  .sec-edit textarea:focus { box-shadow: inset 0 0 0 2px rgba(30,59,137,.15); }
+  .iconbtn.sm { width: 30px; height: 30px; } .iconbtn.sm .i { width: 15px; height: 15px; }
+  .iconbtn[disabled] { opacity: .35; cursor: default; }
+  .mini { position: sticky; top: 80px; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 30px -16px rgba(1,41,88,.25); padding: 26px 28px; font-size: 11.5px; line-height: 1.55; max-height: calc(100vh - 110px); overflow: auto; }
+  .mini h4 { font-family: var(--serif); color: var(--navy); font-size: 12.5px; margin: 12px 0 2px; font-weight: 600; }
+  .mini .t { font-family: var(--serif); font-size: 17px; color: var(--navy); margin: 10px 0 2px; }
+  .mini p { margin: 0; white-space: pre-line; color: var(--ink); }
+  .mini .logo { width: 110px; aspect-ratio: 1844 / 485; overflow: hidden; }
+  .mini .logo img { display: block; width: 105.26%; max-width: none; margin: -5.26% 0 0 -2.6%; }
+  .wiz-foot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 14px 22px; border-top: 1px solid var(--line-soft); }
+  .wiz-foot .spacer { flex: 1; }
+  .step-panel h2:focus { outline: none; }
+  .summary { margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 16px; font-size: 13.5px; }
+  .summary dt { color: var(--ink-3); } .summary dd { margin: 0; }
+  @media (max-width: 1100px) { .edit-grid { grid-template-columns: minmax(0, 1fr); } .mini { position: static; max-height: none; } }
+  @media (max-width: 860px) { .summary { grid-template-columns: minmax(0, 1fr); gap: 2px; } .summary dd { margin-bottom: 8px; } .wiz-foot { padding: 12px 16px; } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur" data-role-default="collaborateur" data-page="lettres" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <nav class="crumbs" aria-label="Fil d’Ariane"><a href="lettres.html">Lettres patrimoniales</a><svg class="i"><use href="#i-chev"/></svg><span id="crumb">Nouvelle lettre</span></nav>
+      <section class="page-head" style="margin-bottom:18px">
+        <div><h1 class="h1" id="title">Créer une lettre patrimoniale</h1><p class="lead">Lettre mensuelle ou trimestrielle fondée sur la veille réglementaire validée et les informations patrimoniales.</p></div>
+        <span id="status"></span>
+      </section>
+      <ol class="stepper" id="stepper" style="margin-bottom:20px">
+        <li>Paramètres</li><li>Sélection du contenu</li><li>Génération du brouillon</li><li>Édition</li><li>Validation</li>
+      </ol>
+      <div class="wiz">
+        <!-- 1 -->
+        <section class="panel step-panel" data-step="1" aria-labelledby="s1">
+          <div class="panel__head"><h2 class="h2" id="s1">Étape 1 — Paramètres</h2></div>
+          <div class="panel__body"><div class="form-grid">
+            <div class="field span-2"><label for="f-title">Titre</label><input class="input" id="f-title" /><span class="error" id="f-title-err" hidden></span></div>
+            <div class="field"><label for="f-period">Période</label><select class="select" id="f-period"><option value="mensuelle">Mensuelle</option><option value="trimestrielle">Trimestrielle</option></select></div>
+            <div class="field"><label for="f-lang">Langue</label><select class="select" id="f-lang"><option value="fr">Français</option><option value="ar">Arabe</option></select></div>
+            <div class="field"><label for="f-start">Date de début</label><input class="input" type="date" id="f-start" /></div>
+            <div class="field"><label for="f-end">Date de fin</label><input class="input" type="date" id="f-end" /><span class="error" id="f-end-err" hidden></span></div>
+            <div class="field"><label for="f-aud">Public cible</label><select class="select" id="f-aud"></select></div>
+            <div class="field"><label for="f-type">Type de lettre</label><select class="select" id="f-type"></select></div>
+          </div></div>
+        </section>
+        <!-- 2 -->
+        <section class="panel step-panel" data-step="2" aria-labelledby="s2" hidden>
+          <div class="panel__head"><h2 class="h2" id="s2">Étape 2 — Sélection du contenu</h2><span class="small muted" id="sel-count"></span></div>
+          <div class="panel__body">
+            <div id="client-box" class="field" hidden><label for="f-client">Dossier client fictif autorisé</label><select class="select" id="f-client"><option value="">Sélectionner un dossier…</option></select><span class="hint">Lettre personnalisée : seuls les dossiers fictifs du prototype sont proposés.</span><span class="error" id="f-client-err" hidden></span></div>
+            <div><span class="eyebrow">Actualités et évolutions réglementaires validées</span><ul class="pick" id="pick-news"></ul></div>
+            <div><span class="eyebrow">Éléments patrimoniaux à intégrer</span><ul class="pick" id="pick-el"></ul></div>
+          </div>
+        </section>
+        <!-- 3 -->
+        <section class="panel step-panel" data-step="3" aria-labelledby="s3" hidden>
+          <div class="panel__head"><h2 class="h2" id="s3">Étape 3 — Génération du brouillon <span class="demo-tag">simulée</span></h2></div>
+          <div class="panel__body">
+            <p style="margin:0;color:var(--ink-2)">Le brouillon est structuré ainsi : en-tête Amen Invest, titre et période, éditorial, synthèse des actualités, changements réglementaires importants, impacts potentiels pour les investisseurs, rubrique patrimoniale ou fiscale, points d’attention, sources et références, mentions de prudence.</p>
+            <div class="notice notice--info" id="ar-note" hidden><svg class="i"><use href="#i-globe"/></svg><span>Démonstration : le texte est généré en français ; seule la mise en page de droite à gauche est appliquée à l’aperçu d’une lettre en arabe.</span></div>
+            <div><button class="btn btn--navy" id="gen" type="button"><svg class="i"><use href="#i-file"/></svg>Générer le brouillon</button></div>
+            <ul class="gen-steps" id="gen-steps" aria-live="polite"></ul>
+          </div>
+        </section>
+        <!-- 4 -->
+        <section class="panel step-panel" data-step="4" aria-labelledby="s4" hidden>
+          <div class="panel__head"><h2 class="h2" id="s4">Étape 4 — Édition</h2><span class="small muted">Modifiez le texte et l’ordre des sections ; l’aperçu se met à jour.</span></div>
+          <div class="panel__body"><div class="edit-grid"><div id="sections"></div><aside class="mini" id="mini" aria-label="Aperçu de la mise en page"></aside></div></div>
+        </section>
+        <!-- 5 -->
+        <section class="panel step-panel" data-step="5" aria-labelledby="s5" hidden>
+          <div class="panel__head"><h2 class="h2" id="s5">Étape 5 — Validation</h2></div>
+          <div class="panel__body">
+            <div class="notice notice--info"><svg class="i"><use href="#i-shield"/></svg><span>La lettre reste au statut « Brouillon » tant qu’elle n’a pas été validée. Vous pouvez la <b>valider vous-même</b> ou la <b>soumettre au comité des risques</b>. La décision et la date sont enregistrées ; une lettre soumise ou validée n’est plus modifiable.</span></div>
+            <dl class="summary" id="summary"></dl>
+            <div class="btn-row"><a class="btn btn--ghost" id="preview" href="lettre-apercu.html"><svg class="i"><use href="#i-eye"/></svg>Prévisualiser</a><button class="btn btn--ghost" id="submit" type="button"><svg class="i"><use href="#i-send"/></svg>Soumettre au comité</button><button class="btn btn--primary" id="validate" type="button"><svg class="i"><use href="#i-check"/></svg>Valider la lettre</button></div>
+          </div>
+        </section>
+        <div class="panel"><div class="wiz-foot">
+          <button class="btn btn--quiet" id="prev" type="button">Précédent</button>
+          <span class="spacer"></span>
+          <span class="small muted" id="saved"></span>
+          <button class="btn btn--ghost" id="save" type="button">Enregistrer le brouillon</button>
+          <button class="btn btn--primary" id="next" type="button">Continuer</button>
+        </div></div>
+      </div>
+      <footer class="disclaimer"><span>Prototype BNI-AI — génération simulée ; aucun envoi client.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-validate" hidden role="dialog" aria-modal="true" aria-labelledby="mv-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="mv-t">Valider la lettre ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">La décision et la date seront enregistrées à votre nom et inscrites au journal d’audit. La lettre validée ne sera plus modifiable ; le prototype ne l’envoie à aucun client.</p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--primary" id="do-validate"><svg class="i"><use href="#i-check"/></svg>Valider la lettre</button></div>
+  </div>
+</div>
+<div class="overlay" id="m-regen" hidden role="dialog" aria-modal="true" aria-labelledby="mg-t">
+  <div class="modal">
+    <div class="modal__head"><h2 class="h2" id="mg-t">Régénérer le brouillon ?</h2><button class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body"><p style="margin:0;color:var(--ink-2)">Le texte actuel des sections sera remplacé par un nouveau brouillon généré à partir de votre sélection.</p></div>
+    <div class="modal__foot"><button class="btn btn--quiet" data-close>Annuler</button><button class="btn btn--navy" id="do-regen">Régénérer</button></div>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-lettres.js"></script>
+<script>
+(function () {
+  const L = window.BNI_LETTRES, D = window.BNI_DATA, K = window.BNI_COMITE, { ico, toast, openModal, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const WHO = 'Amine Ben Salah'
+  const id = new URLSearchParams(location.search).get('id')
+  const existing = id ? L.get(id) : null
+  let l = existing ? JSON.parse(JSON.stringify(existing)) : { title: '', period: 'mensuelle', start: '2026-11-01', end: '2026-11-30', lang: 'fr', audience: L.AUDIENCES[0], type: 'standard', news: [], elements: [], content: L.empty(), order: L.SECTIONS.map(([k]) => k), status: 'brouillon' }
+  if (existing && existing.status !== 'brouillon') { // seule une lettre en brouillon est modifiable
+    $('title').textContent = 'Lettre non modifiable'
+    document.querySelector('.wiz').innerHTML = `<div class="notice notice--warn"><svg class="i"><use href="#i-alert"/></svg><span>Cette lettre est « ${L.STATUS[existing.status][0]} » : elle ne peut plus être modifiée. Vous pouvez la dupliquer depuis la liste des lettres. <a class="link-blue" href="lettre-apercu.html?id=${existing.id}">Prévisualiser</a></span></div>`
+    return
+  }
+  let step = existing ? (Object.values(l.content).some((v) => v && v !== L.DISCLAIMER) ? 4 : 2) : 1, dirty = false
+  const markDirty = () => { dirty = true; $('saved').textContent = 'Modifications non enregistrées' }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = '' } })
+
+  // Étape 1
+  $('f-aud').innerHTML = L.AUDIENCES.map((a) => `<option>${a}</option>`).join('')
+  $('f-type').innerHTML = Object.entries(L.TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')
+  $('f-client').innerHTML += L.CLIENTS.map((c) => `<option value="${c.id}">${c.name} (${c.id}) — ${c.profile}</option>`).join('')
+  const F1 = { 'f-title': 'title', 'f-period': 'period', 'f-lang': 'lang', 'f-start': 'start', 'f-end': 'end', 'f-aud': 'audience', 'f-type': 'type', 'f-client': 'client' }
+  Object.entries(F1).forEach(([fid, k]) => { $(fid).value = l[k] || ''; $(fid).addEventListener('input', () => { l[k] = $(fid).value; markDirty(); if (k === 'type') render() }) })
+  $('f-period').addEventListener('change', () => { // dates proposées selon la période
+    const s = new Date(l.start + 'T12:00:00'), e = new Date(s); e.setMonth(s.getMonth() + (l.period === 'mensuelle' ? 1 : 3)); e.setDate(0)
+    l.end = e.toISOString().slice(0, 10); $('f-end').value = l.end
+  })
+  const err = (fid, msg) => { const e = $(fid + '-err'); e.hidden = !msg; e.innerHTML = msg ? `${ico('alert')}${msg}` : ''; $(fid).setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg }
+
+  // Étape 2
+  function renderPick() {
+    const inPeriod = (n) => n.pub >= l.start && n.pub <= l.end
+    const news = D.NEWS.filter((n) => n.status === 'integre' || n.status === 'valide').sort((a, b) => (inPeriod(b) - inPeriod(a)) || b.pub.localeCompare(a.pub))
+    $('pick-news').innerHTML = news.map((n) => `<li><label><input type="checkbox" value="${n.id}" ${l.news.includes(n.id) ? 'checked' : ''} data-k="news" /><span><b>${esc(n.titleFr || n.title)}</b><small>${D.AUTH[n.auth].name} · ${D.TYPES[n.type]} · ${D.fmt(n.pub)}${inPeriod(n) ? ' · <span class="in">dans la période</span>' : ''}</small></span></label></li>`).join('')
+    $('pick-el').innerHTML = L.ELEMENTS.map(([k, t]) => `<li><label><input type="checkbox" value="${k}" ${l.elements.includes(k) ? 'checked' : ''} data-k="elements" /><span><b>${t}</b></span></label></li>`).join('')
+    $('sel-count').textContent = `${l.news.length} actualité${l.news.length > 1 ? 's' : ''} · ${l.elements.length} élément${l.elements.length > 1 ? 's' : ''}`
+    $('client-box').hidden = l.type !== 'personnalisee'
+  }
+  document.querySelector('[data-step="2"]').addEventListener('change', (e) => {
+    const k = e.target.dataset.k; if (!k) return
+    l[k] = e.target.checked ? [...l[k], e.target.value] : l[k].filter((x) => x !== e.target.value); markDirty(); renderPick()
+  })
+
+  // Étape 3
+  const hasText = () => L.SECTIONS.some(([k]) => k !== 'disclaimer' && l.content[k] && l.content[k] !== 'Éditorial en cours de rédaction.')
+  function generate() {
+    const parts = ['Analyse des actualités sélectionnées', 'Rédaction de l’éditorial et des synthèses', 'Ajout des rubriques patrimoniales', 'Ajout des sources et des mentions de prudence']
+    $('gen').disabled = true
+    $('gen-steps').innerHTML = parts.map((p) => `<li>${ico('clock')}<span>${p}</span></li>`).join('')
+    const lis = [...document.querySelectorAll('#gen-steps li')], fast = matchMedia('(prefers-reduced-motion: reduce)').matches
+    lis.forEach((li, i) => setTimeout(() => {
+      li.className = 'is-done'; li.innerHTML = `${ico('check')}<span>${parts[i]}</span>`
+      if (i === lis.length - 1) {
+        l.content = L.generate(l); l.order = L.SECTIONS.map(([k]) => k); markDirty()
+        $('gen').disabled = false; $('gen').innerHTML = `${ico('file')}Régénérer le brouillon`
+        $('gen-steps').insertAdjacentHTML('beforeend', `<li class="is-done">${ico('check')}<b style="font-weight:500">Brouillon généré (simulation). Passez à l’édition pour le relire.</b></li>`)
+        toast('Brouillon généré (simulation)')
+      }
+    }, fast ? 20 * (i + 1) : 350 * (i + 1)))
+  }
+  $('gen').addEventListener('click', () => (hasText() ? openModal('m-regen') : generate()))
+  $('do-regen').addEventListener('click', () => { closeModal($('m-regen')); generate() })
+
+  // Étape 4
+  const label = Object.fromEntries(L.SECTIONS)
+  function renderEdit() {
+    $('sections').innerHTML = l.order.map((k, i) => `<div class="sec-edit"><div class="sec-edit__head"><span class="n">${i + 1}</span><b id="lab-${k}">${label[k]}</b>
+      <button type="button" class="iconbtn sm" data-move="${k}:-1" aria-label="Monter « ${label[k]} »" ${i === 0 ? 'disabled' : ''}><svg class="i" style="transform:rotate(-90deg)"><use href="#i-chev"/></svg></button>
+      <button type="button" class="iconbtn sm" data-move="${k}:1" aria-label="Descendre « ${label[k]} »" ${i === l.order.length - 1 ? 'disabled' : ''}><svg class="i" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
+      <textarea class="textarea" data-sec="${k}" aria-labelledby="lab-${k}" ${l.lang === 'ar' ? 'dir="auto"' : ''}>${esc(l.content[k])}</textarea></div>`).join('')
+    renderMini()
+  }
+  function renderMini() {
+    $('mini').setAttribute('dir', l.lang === 'ar' ? 'rtl' : 'ltr')
+    $('mini').innerHTML = `<div class="logo"><img src="../public/logo-amen-couleur.jpg" alt="Amen Invest" /></div>
+      <p class="t">${esc(l.title || 'Titre de la lettre')}</p><p style="color:var(--ink-3)">${l.period === 'mensuelle' ? 'Lettre mensuelle' : 'Lettre trimestrielle'} · ${D.fmt(l.start)} – ${D.fmt(l.end)}</p>` +
+      l.order.map((k) => `<h4>${label[k]}</h4><p>${esc(l.content[k] || '—')}</p>`).join('')
+  }
+  $('sections').addEventListener('input', (e) => { const k = e.target.dataset.sec; if (k) { l.content[k] = e.target.value; markDirty(); renderMini() } })
+  $('sections').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-move]'); if (!b || b.disabled) return
+    const [k, d] = b.dataset.move.split(':'), i = l.order.indexOf(k), j = i + +d
+    ;[l.order[i], l.order[j]] = [l.order[j], l.order[i]]; markDirty(); renderEdit()
+    document.querySelector(`[data-move="${k}:${d}"]`)?.focus() || document.querySelector(`[data-move="${k}:${-d}"]`)?.focus()
+    toast(`Section « ${label[k]} » déplacée en position ${j + 1}`)
+  })
+
+  // Étape 5
+  function renderSummary() {
+    const client = L.CLIENTS.find((c) => c.id === l.client)
+    const st = l.status
+    $('summary').innerHTML = `<dt>Titre</dt><dd>${esc(l.title)}</dd><dt>Période</dt><dd>${l.period === 'mensuelle' ? 'Mensuelle' : 'Trimestrielle'}, du ${D.fmt(l.start)} au ${D.fmt(l.end)}</dd>
+      <dt>Langue · public</dt><dd>${l.lang === 'ar' ? 'Arabe' : 'Français'} · ${esc(l.audience)}</dd><dt>Type</dt><dd>${L.TYPES[l.type]}${client ? ' — ' + client.name : ''}</dd>
+      <dt>Contenu</dt><dd>${l.news.length} actualité(s), ${l.elements.length} élément(s) patrimoniaux, ${l.order.length} sections</dd><dt>Statut</dt><dd>${K.pill(L.STATUS, st)}${l.submittedAt ? ` <span class="small muted">soumise le ${l.submittedAt}</span>` : ''}</dd>`
+  }
+
+  // Navigation entre étapes
+  function valid(s) {
+    if (s === 1) {
+      const a = err('f-title', l.title.trim() ? '' : 'Titre requis'), b = err('f-end', l.end >= l.start ? '' : 'La date de fin doit suivre la date de début.')
+      if (!a) $('f-title').focus(); else if (!b) $('f-end').focus()
+      return a && b
+    }
+    if (s === 2 && l.type === 'personnalisee') { const ok = err('f-client', l.client ? '' : 'Sélectionnez un dossier client fictif.'); if (!ok) $('f-client').focus(); return ok }
+    if (s === 3 && !hasText()) { toast('Générez d’abord le brouillon.'); $('gen').focus(); return false }
+    return true
+  }
+  function persist() {
+    if (!l.id) { const created = L.actions.create(l, WHO); l.id = created.id; history.replaceState(null, '', '?id=' + l.id) }
+    else L.actions.save(l, WHO)
+    dirty = false; $('saved').textContent = 'Brouillon enregistré'
+  }
+  function render() {
+    document.querySelectorAll('.step-panel').forEach((p) => (p.hidden = +p.dataset.step !== step))
+    document.querySelectorAll('#stepper li').forEach((li, i) => (li.className = i + 1 < step ? 'is-done' : i + 1 === step ? 'is-current' : ''))
+    $('prev').disabled = step === 1
+    $('next').hidden = step === 5
+    $('title').textContent = l.id ? 'Modifier la lettre' : 'Créer une lettre patrimoniale'
+    $('crumb').textContent = l.title || 'Nouvelle lettre'
+    $('status').innerHTML = l.id ? K.pill(L.STATUS, l.status) : ''
+    $('ar-note').hidden = l.lang !== 'ar'
+    if (step === 2) renderPick()
+    if (step === 4) renderEdit()
+    if (step === 5) renderSummary()
+    if (l.id) $('preview').href = 'lettre-apercu.html?id=' + l.id
+  }
+  $('next').addEventListener('click', () => { if (!valid(step)) return; step++; render(); document.querySelector(`[data-step="${step}"] h2`).focus?.(); window.scrollTo(0, 0) })
+  $('prev').addEventListener('click', () => { step--; render(); window.scrollTo(0, 0) })
+  $('save').addEventListener('click', () => { if (!valid(1)) { step = 1; return render() } persist(); render(); toast('Brouillon enregistré') })
+  $('preview').addEventListener('click', (e) => { if (!valid(1)) { e.preventDefault(); return } persist(); e.currentTarget.href = 'lettre-apercu.html?id=' + l.id })
+  $('submit').addEventListener('click', () => {
+    if (!valid(1) || !hasText()) { if (!hasText()) toast('Générez et relisez le brouillon avant de le soumettre.'); return }
+    persist(); L.actions.submit(l.id, WHO); dirty = false
+    location.href = 'lettre-apercu.html?id=' + l.id // une lettre soumise n’est plus modifiable
+  })
+  $('validate').addEventListener('click', () => {
+    if (!valid(1) || !hasText()) { if (!hasText()) toast('Générez et relisez le brouillon avant de le valider.'); return }
+    openModal('m-validate')
+  })
+  $('do-validate').addEventListener('click', () => {
+    persist(); L.actions.validate(l.id, WHO); dirty = false; closeModal($('m-validate'))
+    location.href = 'lettre-apercu.html?id=' + l.id
+  })
+  document.querySelectorAll('.step-panel h2').forEach((h) => h.setAttribute('tabindex', '-1'))
+  render()
+})()
+</script>
+</body>
+</html>

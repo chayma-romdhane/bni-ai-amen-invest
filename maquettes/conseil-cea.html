@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulateur CEA · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1120px; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .calc th, .calc td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .calc thead th { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+  .calc tbody th { font-weight: 400; }
+  .calc .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calc tr.total th, .calc tr.total td { font-weight: 600; color: var(--navy); border-top: 2px solid var(--navy); }
+  .gauge { height: 10px; border-radius: 5px; background: var(--line-soft); overflow: hidden; margin: 6px 0 4px; position: relative; }
+  .gauge span { display: block; height: 100%; border-radius: 5px; }
+  .gauge i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--green); }
+  .list { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.55; }
+  .source { font-size: 12.5px; color: var(--ink-3); margin: 0 0 18px; }
+  .cea-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; align-items: start; }
+  @media (max-width: 960px) { .cea-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite expert_fiscal" data-role-default="collaborateur" data-page="cea" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <section class="page-head" style="margin-bottom:18px"><div><span class="overline">Conseil patrimonial et fiscal</span><h1 class="h1">Simulateur CEA — Compte d’épargne en actions</h1><p class="lead">Gain d’impôt lié aux versements sur un CEA, pour le placement envisagé et pour le placement optimal. Les résultats peuvent être intégrés au rapport du dossier.</p></div></section>
+      <div class="notice notice--info" style="margin-bottom:10px"><svg class="i"><use href="#i-globe"/></svg><span><b>Calcul repris du simulateur public d’Amen Invest.</b> Toute somme versée sur le CEA est déductible du revenu imposable de l’année, dans la limite de 100 000 DT par an ; l’impôt ne peut pas descendre sous un minimum de 45 % de l’impôt dû. Les montants restent à valider par un expert fiscal avant toute communication au client.</span></div>
+      <p class="source">Source : <a href="https://www.ameninvest.com/espaces-clients/cea" target="_blank" rel="noopener">ameninvest.com/espaces-clients/cea</a> — consultée le 27 oct. 2026.</p>
+      <div class="cea-grid">
+        <section class="panel" aria-labelledby="s-t">
+          <div class="panel__head"><h2 class="h2" id="s-t">Paramètres de la simulation</h2></div>
+          <div class="panel__body"><div class="form-grid">
+            <div class="field span-2"><label for="file">Dossier client fictif (facultatif)</label><select class="select" id="file"><option value="">Scénario libre</option></select></div>
+            <div class="field"><label for="amount">Montant à investir (DT)</label><input class="input" type="number" min="0" id="amount" value="20000" /></div>
+            <div class="field"><label for="gross">Revenu annuel brut imposable (DT)</label><input class="input" type="number" min="0" id="gross" value="60000" aria-describedby="gross-hint" /><span class="hint" id="gross-hint" hidden>Total des revenus retenus dans le dossier.</span></div>
+            <div class="field"><label for="marital">Situation familiale</label><select class="select" id="marital"></select></div>
+            <div class="field"><label for="children">Nombre d’enfants</label><select class="select" id="children"><option value="0">Aucun</option><option value="1">Un enfant</option><option value="2">Deux enfants</option><option value="3">Trois enfants</option><option value="4">Quatre enfants ou plus</option></select></div>
+            <div class="field"><label for="pro">Situation professionnelle</label><select class="select" id="pro"></select></div>
+            <div class="field"><span class="label">Frais de profession</span><label class="check" style="margin-top:8px"><input type="checkbox" id="fees" /> Frais de profession déclarés</label></div>
+            <div class="field"><label for="year">Année fiscale</label><select class="select" id="year"><option>2025</option><option>2024</option></select></div>
+            <div class="field"><label for="opened">Date d’ouverture du compte</label><input class="input" type="date" id="opened" value="2024-01-15" /></div>
+          </div></div>
+        </section>
+        <section class="panel" aria-labelledby="r-t">
+          <div class="panel__head"><h2 class="h2" id="r-t">Résultats de la simulation</h2></div>
+          <div class="panel__body"><div id="result"></div>
+            <div class="btn-row no-print" style="margin-top:16px;align-items:center"><button class="btn btn--primary" type="button" id="inject"><svg class="i"><use href="#i-report"/></svg>Intégrer au rapport</button><span class="small muted" id="inject-state" role="status"></span></div></div>
+        </section>
+      </div>
+      <section class="panel" style="margin-top:24px" aria-labelledby="c-t"><div class="panel__head"><h2 class="h2" id="c-t">Conditions et points à vérifier</h2></div><div class="panel__body"><ul class="list" id="cond"></ul></div></section>
+      <footer class="disclaimer"><span>Prototype BNI-AI — calcul repris du simulateur public Amen Invest ; à valider par un expert fiscal.</span><span>Amen Invest · usage interne</span></footer>
+    </main>
+  </div>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE, { toast } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const T = C.fmtTND
+  $('file').innerHTML += C.all().map((f) => `<option value="${f.id}">${C.fileLabel(f)}</option>`).join('')
+  $('marital').innerHTML = C.MARITAL.map((l, i) => `<option value="${i}">${l}</option>`).join('')
+  $('pro').innerHTML = C.PRO.map((l, i) => `<option value="${i}">${l}</option>`).join('')
+  const input = () => ({ amount: +$('amount').value || 0, gross: +$('gross').value || 0, marital: +$('marital').value, children: +$('children').value, pro: +$('pro').value, fees: $('fees').checked })
+  function render() {
+    const x = input(), r = C.ceaSimulate(x, C.params().cea.amount)
+    // Le site n'utilise la case « frais de profession » que pour les professions libérales
+    $('fees').disabled = x.pro !== 1
+    const pct = (v) => Math.min(100, r.ceiling ? v / r.ceiling * 100 : 0)
+    const row = (label, a, b, cls = '') => `<tr class="${cls}"><th scope="row">${label}</th><td class="num">${T(a)}</td><td class="num">${T(b)}</td></tr>`
+    $('result').innerHTML = `<table class="calc"><thead><tr><th></th><th class="num">Votre placement</th><th class="num">Placement optimal</th></tr></thead><tbody>
+      ${row('Revenu annuel net imposable (avant CEA)', r.net, r.net)}
+      ${row('Montant CEA', r.amount, r.optimum)}
+      ${row('Revenu annuel net imposable (après CEA)', r.netAfter, r.netOptimum)}
+      ${row('Impôt annuel', r.tax, r.tax)}
+      ${row('Minimum d’impôt', r.minTax, r.minTax)}
+      ${row('Gain d’impôt annuel', r.gain, r.gainOpt, 'total')}
+      ${row('Gain d’impôt mensuel', r.gain / 12, r.gainOpt / 12)}</tbody></table>
+      <div style="margin-top:14px"><div class="gauge" role="img" aria-label="Montant CEA : ${Math.round(pct(r.amount))} % du plafond ; placement optimal : ${Math.round(pct(r.optimum))} %"><span style="width:${pct(r.amount)}%;background:var(--navy)"></span>${r.optimum ? `<i style="left:${pct(r.optimum)}%"></i>` : ''}</div>
+      <span class="small muted">Versement retenu : ${T(r.amount)} sur un plafond de ${T(r.ceiling)} ${K.pill(C.P_STATUS, C.params().cea.status)} · repère vert : placement optimal</span></div>
+      <p class="small muted" style="margin-top:10px">${r.amount < r.optimum ? `Un versement complémentaire de ${T(r.optimum - r.amount)} porterait le gain à ${T(r.gainOpt)}.` : r.optimum > 0 && r.amount > r.optimum ? `Au-delà de ${T(r.optimum)}, le versement n’apporte plus de gain fiscal : l’impôt a atteint son minimum.` : ''}${+$('amount').value > r.ceiling ? ` La part au-delà du plafond (${T(+$('amount').value - r.ceiling)}) n’est pas déductible.` : ''}</p>`
+    const f = C.get($('file').value)
+    $('inject').disabled = !f || C.locked(f)
+    $('inject-state').innerHTML = C.injectState(f, 'cea')
+    const years = $('opened').value ? (new Date(2026, 9, 27) - new Date($('opened').value)) / 3.15576e10 : null
+    $('cond').innerHTML = [
+      'Bénéficiaires : toute personne physique salariée, exerçant une profession libérale ou pensionnée des caisses sociales.',
+      years === null ? 'Date d’ouverture du compte non renseignée : à compléter.' : `Fonds bloqués pendant 5 ans : compte ouvert il y a ${years.toFixed(1).replace('.', ',')} an(s)${years < 5 ? ', blocage en cours' : ''}. Les achats et ventes restent possibles et les revenus (dividendes, plus-values) peuvent être retirés à tout moment.`,
+      `Revenu net imposable calculé par le simulateur : ${T(r.net)} (frais professionnels et déductions familiales du simulateur appliqués) ; à rapprocher des justificatifs.`,
+      'Barème de l’impôt sur le revenu en 8 tranches, identique à celui de la déclaration annuelle et des rapports du prototype.',
+      'Gain d’impôt annuel plafonné à 40 000 DT par le simulateur.',
+      'Simulation indicative : elle ne constitue ni un avis fiscal ni une promesse de réduction d’impôt ; validation par un expert fiscal requise.',
+    ].map((x) => `<li>${x}</li>`).join('')
+  }
+  $('file').addEventListener('change', () => {
+    const f = C.get($('file').value)
+    if (f) { const x = C.ceaInput(f); $('amount').value = x.amount; $('gross').value = x.gross; $('marital').value = x.marital; $('children').value = x.children; $('pro').value = x.pro; $('fees').checked = x.fees; $('opened').value = f.cea.opened || ''; $('year').value = f.year }
+    $('gross').readOnly = !!f
+    $('gross-hint').hidden = !f
+    render()
+  })
+  ;['amount', 'gross', 'opened'].forEach((id) => $(id).addEventListener('input', render))
+  ;['marital', 'children', 'pro', 'fees', 'year', 'opened'].forEach((id) => $(id).addEventListener('change', render))
+  $('inject').addEventListener('click', () => {
+    const f = C.get($('file').value); if (!f) return
+    const x = input()
+    C.actions.inject(f.id, 'cea', { year: +$('year').value, cea: { ...f.cea, contrib: x.amount, opened: $('opened').value, marital: x.marital, children: x.children, pro: x.pro, fees: x.fees } }, null, 'Amine Ben Salah')
+    toast(C.injectToast(f)); render()
+  })
+  const pre = new URLSearchParams(location.search).get('id'); if (pre && C.get(pre)) { $('file').value = pre; $('file').dispatchEvent(new Event('change')) } else render()
+})()
+</script>
+</body>
+</html>

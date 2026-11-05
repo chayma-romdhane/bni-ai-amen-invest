@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rapport personnalisé · BNI-AI (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/bni.css" />
+<link rel="stylesheet" href="assets/comite.css" />
+<style>
+  .content { max-width: 1000px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .bar .spacer { flex: 1; }
+  .doc { position: relative; background: #fff; max-width: 820px; margin: 0 auto; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 24px 48px -24px rgba(1,41,88,.25); overflow: hidden; }
+  .cover { background: var(--navy); color: #fff; padding: 56px 64px 48px; }
+  .cover img { height: 38px; display: block; }
+  .cover .kicker { margin-top: 64px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #9FB4E0; }
+  .cover h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 1.2; color: #fff; margin: 10px 0 28px; }
+  .cover dl { margin: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 16px; font-size: 13.5px; }
+  .cover dt { color: rgba(255,255,255,.6); } .cover dd { margin: 0; }
+  .cover .demo { margin-top: 36px; font-size: 12px; color: rgba(255,255,255,.65); border-top: 1px solid rgba(255,255,255,.15); padding-top: 14px; }
+  .body { padding: 44px 64px 52px; }
+  .body section { margin-top: 38px; }
+  .body section:first-child { margin-top: 0; }
+  .body h2 { font-family: var(--serif); font-weight: 500; font-size: 20px; color: var(--navy); margin: 0 0 12px; display: flex; gap: 10px; align-items: baseline; }
+  .body h2 span { font-family: var(--sans); font-size: 12px; color: var(--ink-3); font-weight: 600; }
+  .body h3 { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 18px 0 8px; }
+  .body p { margin: 0; line-height: 1.7; }
+  .body .part { margin-top: 46px; padding-top: 10px; border-top: 2px solid var(--navy); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .calc th, .calc td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .calc th { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+  .calc .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .calc tr.total td { font-weight: 600; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: 0; }
+  .figures { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .figures div { padding: 16px 0; } .figures div + div { padding-left: 20px; border-left: 1px solid var(--line); }
+  .figures b { display: block; font-family: var(--serif); font-weight: 500; font-size: 26px; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .figures small { color: var(--ink-3); font-size: 12px; }
+  .figures em { display: block; font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+  .origin { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-3); margin: -4px 0 12px; }
+  .origin svg { width: 14px; height: 14px; flex: none; }
+  .origin > span:first-of-type { flex: 1 1 260px; }
+  .pending { border: 1px dashed var(--line); border-radius: 8px; padding: 16px 18px; font-size: 13.5px; color: var(--ink-2); }
+  .rec { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; break-inside: avoid; }
+  .rec + .rec { margin-top: 12px; }
+  .rec__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .rec__head b { font-weight: 600; color: var(--ink); }
+  .rec__gain { text-align: right; white-space: nowrap; }
+  .rec__gain b { display: block; font-family: var(--serif); font-weight: 500; font-size: 20px; color: var(--green); }
+  .rec__gain small { font-size: 11.5px; color: var(--ink-3); }
+  .rec dl { margin: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 6px 14px; font-size: 13px; }
+  .rec dt { color: var(--ink-3); } .rec dd { margin: 0; }
+  .ba { margin: 4px 0 12px; }
+  .ba .lbl { font: 12px var(--sans); fill: var(--ink-2); }
+  .ba .val { font: 600 12px var(--sans); fill: var(--ink); }
+  .ba .b0 { fill: var(--line); } .ba .b1 { fill: var(--navy); }
+  .watermark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
+  .watermark span { transform: rotate(-30deg); font-weight: 600; font-size: 52px; letter-spacing: .12em; color: rgba(180, 35, 24, .07); white-space: nowrap; }
+  .list { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.55; }
+  .form-doc { border: 1px solid var(--line); border-radius: 6px; padding: 22px 26px; break-inside: avoid; }
+  .form-doc + .form-doc { margin-top: 16px; }
+  .form-doc header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--navy); padding-bottom: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  .form-doc header .demo-tag { align-self: flex-start; }
+  .form-doc header b { font-family: var(--serif); font-size: 17px; color: var(--navy); font-weight: 500; }
+  .form-doc .ok { color: var(--ok-ink); font-size: 12px; } .form-doc .ko { color: var(--warn-ink); font-size: 12px; }
+  @media (max-width: 860px) { .cover, .body { padding: 32px 22px; } .cover dl, .rec dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .cover dd, .rec dd { margin-bottom: 6px; } .figures { grid-template-columns: minmax(0, 1fr); } .figures div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } .rec__head { flex-direction: column; } .rec__gain { text-align: left; } .form-doc { padding: 16px; } }
+  @media print { @page { size: A4; margin: 14mm; } .content { padding: 0; max-width: none; } .doc { box-shadow: none; border: 0; max-width: none; } .cover { break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .annex { break-before: page; } }
+</style>
+</head>
+<body data-role="auto" data-roles="collaborateur comite expert_fiscal" data-role-default="collaborateur" data-page="dossiers" data-module="conseil">
+<div class="app">
+  <div class="main">
+    <main class="content">
+      <div class="bar no-print" id="bar"></div>
+      <div class="no-print" id="state"></div>
+      <article class="doc" id="doc" aria-label="Rapport personnalisé"></article>
+    </main>
+  </div>
+</div>
+<div class="overlay" id="m-validate" hidden role="dialog" aria-modal="true" aria-labelledby="mv-t">
+  <form class="modal" id="f-validate" novalidate>
+    <div class="modal__head"><h2 class="h2" id="mv-t">Valider le rapport</h2><button type="button" class="iconbtn" data-close aria-label="Fermer"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="modal__body">
+      <div class="field"><label for="mv-c">Commentaire de validation (facultatif)</label><textarea class="textarea" id="mv-c" rows="3"></textarea></div>
+      <label class="check"><input type="checkbox" id="mv-ok" /> J’ai vérifié les données, les calculs, les résultats des simulateurs, les hypothèses et chaque recommandation.</label>
+      <span class="error" id="mv-err" hidden></span>
+      <p class="small muted" style="margin:0">La validation est enregistrée à votre nom et inscrite au journal d’audit. Elle ne certifie pas la conformité réelle des paramètres de démonstration.</p>
+    </div>
+    <div class="modal__foot"><button type="button" class="btn btn--quiet" data-close>Annuler</button><button type="submit" class="btn btn--primary"><svg class="i"><use href="#i-check"/></svg>Valider le rapport</button></div>
+  </form>
+</div>
+<script src="assets/bni.js"></script>
+<script src="assets/data-collab.js"></script>
+<script src="assets/data-comite.js"></script>
+<script src="assets/data-conseil.js"></script>
+<script>
+(function () {
+  const C = window.BNI_CONSEIL, K = window.BNI_COMITE, { ico, toast, closeModal } = window.BNI
+  const $ = (id) => document.getElementById(id)
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const T = C.fmtTND
+  const pct = (n) => String(n).replace('.', ',') + ' %'
+  const role = document.body.dataset.role
+  const id = new URLSearchParams(location.search).get('id') || 'cli-1'
+  const REC = { a_verifier: ['À vérifier', 'warn'], validee: ['Validée', 'ok'] }
+
+  // Comparaison avant / après (deux barres horizontales)
+  function beforeAfter(o) {
+    const max = Math.max(o.before, o.after, 1), W = 640, left = 210, right = 110, rows = [[o.beforeLabel, o.before, 'b0'], [o.afterLabel, o.after, 'b1']]
+    return `<svg class="ba" viewBox="0 0 ${W} 82" role="img" aria-label="Impôt simulé : ${esc(o.beforeLabel)} ${T(o.before)} ; ${esc(o.afterLabel)} ${T(o.after)}" style="width:100%;height:auto">
+      ${rows.map(([l, v, cls], i) => { const w = Math.max(2, (W - left - right) * v / max), y = i * 38 + 6
+        return `<text class="lbl" x="0" y="${y + 16}">${esc(l)}</text><rect class="${cls}" x="${left}" y="${y + 2}" width="${w}" height="22" rx="4"><title>${esc(l)} : ${T(v)}</title></rect><text class="val" x="${left + w + 8}" y="${y + 18}">${T(v)}</text>` }).join('')}
+    </svg>`
+  }
+  const srcList = (ids) => ids.map((k) => `${esc(C.SOURCES[k].label)}`).join(' ; ')
+
+  function render() {
+    const f = C.get(id)
+    if (!f || !f.reportAt) { $('doc').outerHTML = `<div class="empty panel"><p class="h3">Rapport introuvable</p><p style="margin:0 0 14px">Générez d’abord le rapport depuis le parcours du dossier.</p><a class="btn btn--ghost" href="conseil-dossiers.html">Retour aux dossiers</a></div>`; return }
+    document.title = `Rapport ${f.ref} · BNI-AI (maquette)`
+    const p = C.params(), s = C.simulate(f, p), k = C.checks(f), adv = C.advantages(f, p), opt = C.optimisations(f, p)
+    const sims = { declaration: C.sim(f, 'declaration'), fortune: C.sim(f, 'fortune'), cea: C.sim(f, 'cea') }
+    const canInject = role === 'collaborateur' && !C.locked(f)
+    const canSubmit = role === 'collaborateur' && f.status === 'rapport_genere'
+    const canValidate = role === 'expert_fiscal' && f.status === 'en_attente_validation'
+    const stale = Object.entries(sims).filter(([, x]) => x && x.stale).map(([kind]) => C.SIMS[kind][0])
+    const missingSims = Object.entries(sims).filter(([, x]) => !x).map(([kind]) => C.SIMS[kind][0])
+    const recStatus = f.status === 'valide' ? 'validee' : 'a_verifier'
+
+    $('bar').innerHTML = `<a class="btn btn--quiet" href="conseil-dossiers.html"><svg class="i" style="transform:rotate(180deg)"><use href="#i-chev"/></svg>${role === 'expert_fiscal' ? 'Rapports à valider' : 'Dossiers'}</a>${K.pill(C.STATUS, f.status)}<span class="spacer"></span>
+      ${role === 'collaborateur' && f.status === 'rapport_genere' ? `<a class="btn btn--ghost" href="conseil-dossier.html?id=${f.id}">${ico('edit')}Modifier le dossier</a>` : ''}
+      <button class="btn btn--ghost" id="print">${ico('print')}Imprimer / PDF</button>
+      ${canSubmit ? `<button class="btn btn--primary" id="submit">${ico('send')}Soumettre à un expert fiscal</button>` : ''}
+      ${canValidate ? `<button class="btn btn--primary" data-open="m-validate">${ico('check')}Valider le rapport</button>` : ''}`
+    $('state').innerHTML = (f.status === 'valide' ? `<div class="notice notice--ok" style="margin-bottom:12px">${ico('check')}<span>Validé par <b>${f.validatedBy}</b> le ${f.validatedAt}.</span></div>`
+      : f.status === 'en_attente_validation' ? `<div class="notice notice--warn" style="margin-bottom:12px">${ico('clock')}<span>En attente de validation par un expert fiscal (soumis le ${f.submittedAt}).${role === 'expert_fiscal' ? ' Vérifiez chaque partie, y compris les résultats des simulateurs, avant de valider.' : ''}</span></div>`
+      : `<div class="notice notice--demo" style="margin-bottom:12px">${ico('alert')}<span>Rapport généré, non encore soumis à validation : il ne doit pas être communiqué au client.</span></div>`)
+      + (stale.length ? `<div class="notice notice--warn" style="margin-bottom:12px">${ico('alert')}<span>Le dossier a changé depuis l’intégration de : <b>${stale.join(', ')}</b>. Relancez ${stale.length > 1 ? 'ces simulateurs' : 'ce simulateur'} puis intégrez de nouveau les résultats.</span></div>` : '')
+      + (missingSims.length && canInject ? `<div class="notice notice--info" style="margin-bottom:16px">${ico('calc')}<span>Résultats non encore intégrés : ${missingSims.join(', ')}. Ouvrez le simulateur depuis la section correspondante et cliquez sur « Intégrer au rapport ».</span></div>` : '')
+
+    // Origine d'un bloc injecté depuis un simulateur
+    const origin = (kind, extra = '') => { const x = sims[kind]
+      return `<p class="origin">${ico('calc')}<span>Résultat intégré depuis <b>${C.SIMS[kind][0]}</b> le ${x.at} par ${esc(x.by)}${extra}</span>${x.stale ? '<span class="pill pill--warn">Dossier modifié depuis — à relancer</span>' : ''}${canInject ? `<a class="no-print" href="${C.SIMS[kind][1]}?id=${f.id}">Ouvrir le simulateur</a>` : ''}</p>` }
+    const pending = (kind, why) => `<div class="pending">${why} ${canInject ? `<a class="no-print" href="${C.SIMS[kind][1]}?id=${f.id}">Ouvrir le simulateur</a>` : ''}</div>`
+
+    const advGain = adv.reduce((t, a) => t + (a.gain || 0), 0)
+    const optGain = opt.reduce((t, o) => t + (o.before !== null ? o.before - o.after : 0), 0)
+    const w = sims.fortune && sims.fortune.data, c = sims.cea && sims.cea.data, d = sims.declaration && sims.declaration.data
+    const usedSources = [...new Set(['src-params', ...adv.flatMap((a) => a.sources), ...opt.flatMap((o) => o.sources)])]
+    const missingDocs = k.expected.filter((x) => !x.received)
+
+    $('doc').innerHTML = `${f.status !== 'valide' ? '<div class="watermark" aria-hidden="true"><span>NON VALIDÉ — DÉMONSTRATION</span></div>' : ''}
+      <header class="cover">
+        <img src="../public/logo-amen-dark.png" alt="Amen Invest" />
+        <p class="kicker">Rapport personnalisé — Conseil patrimonial et fiscal</p>
+        <h1>${esc(f.first)} ${esc(f.last)}<br><span style="font-size:22px;color:#C9D5EC">Année fiscale ${f.year}</span></h1>
+        <dl><dt>Référence du dossier</dt><dd>${f.ref}</dd><dt>Déclarations accompagnées</dt><dd>${C.DECL[f.decl].label}${w ? ' ; impôt sur la fortune' : ''}</dd><dt>Conseiller</dt><dd>${f.author}</dd><dt>Rapport généré le</dt><dd>${f.reportAt}</dd><dt>Statut</dt><dd>${C.STATUS[f.status][0]}${f.validatedBy ? ` — ${f.validatedBy}` : ''}</dd></dl>
+        <p class="demo">Document de démonstration. Dossier fictif ne correspondant à aucun client réel. Simulations indicatives fondées sur le barème et le simulateur CEA publics d’Amen Invest ; elles ne constituent pas un avis fiscal.</p>
+      </header>
+      <div class="body">
+        <section><h2><span>01</span>Résumé exécutif</h2>
+          <div class="figures" style="--n:${w ? 4 : 3};margin-bottom:16px"><div><small>Impôt sur le revenu simulé</small><b>${T(s.tax)}</b><em>base ${T(s.base)}</em></div>${w ? `<div><small>Impôt sur la fortune indicatif</small><b>${T(w.tax)}</b><em>base ${T(w.base)}</em></div>` : ''}<div><small>Avantages fiscaux identifiés</small><b>${T(advGain)}</b><em>${adv.length} recommandation${adv.length > 1 ? 's' : ''}</em></div><div><small>Optimisations potentielles</small><b>${T(optGain)}</b><em>${opt.length} recommandation${opt.length > 1 ? 's' : ''}</em></div></div>
+          <p>Pour l’année ${f.year}, les revenus retenus s’élèvent à <b>${T(s.total)}</b>, pour une base imposable estimée de <b>${T(s.base)}</b> et un impôt simulé de <b>${T(s.tax)}</b>${w ? `. Le patrimoine retenu pour l’impôt sur la fortune est de <b>${T(w.base)}</b>` : ''}. Le rapport présente ${adv.length} avantage${adv.length > 1 ? 's' : ''} fiscal${adv.length > 1 ? 'aux' : ''} et ${opt.length} piste${opt.length > 1 ? 's' : ''} d’optimisation, ${f.status === 'valide' ? 'validés par un expert fiscal' : 'tous à vérifier par un expert fiscal avant toute communication au client'}. Les montants d’économie sont des estimations indicatives ; aucune réduction d’impôt n’est garantie.</p></section>
+
+        <section><h2><span>02</span>Situation du client et données prises en compte</h2><dl class="kv" style="margin-bottom:14px"><dt>Résidence fiscale</dt><dd>${esc(f.residence)} — ${f.resident ? 'résident' : 'non-résident'}</dd>${f.situation ? `<dt>Situation personnelle</dt><dd>${esc(f.situation)}</dd>` : ''}${f.country ? `<dt>Pays de résidence</dt><dd>${esc(f.country)}</dd>` : ''}<dt>Placements</dt><dd>${f.assets.map((a) => esc(a.label)).join(', ') || '—'}</dd></dl>
+          <table class="calc"><thead><tr><th>Élément</th><th>Catégorie</th><th class="num">Montant</th></tr></thead><tbody>${s.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.kind}</td><td class="num">${T(l.amount)}</td></tr>`).join('')}<tr class="total"><td colspan="2">Total des revenus retenus</td><td class="num">${T(s.total)}</td></tr></tbody></table></section>
+
+        <p class="part">Partie 1 — Accompagnement aux déclarations</p>
+        <section><h2><span>03</span>Déclaration annuelle de revenus</h2>
+          ${d ? origin('declaration', ' — déclaration préremplie en annexe A') : ''}
+          <div class="figures" style="margin-bottom:14px"><div><small>Base imposable estimée</small><b>${T(s.base)}</b></div><div><small>Impôt simulé (indicatif)</small><b>${T(s.tax)}</b></div></div>
+          <table class="calc" style="margin-bottom:14px"><tbody><tr><td>Total des revenus retenus</td><td class="num">${T(s.total)}</td></tr>${s.deductionLines.map((x) => `<tr><td>${esc(x.label)}</td><td class="num">− ${T(x.amount)}</td></tr>`).join('')}<tr class="total"><td>Base imposable estimée</td><td class="num">${T(s.base)}</td></tr></tbody></table>
+          <table class="calc"><thead><tr><th>Tranche du barème</th><th class="num">Taux</th><th>Statut</th><th class="num">Montant</th><th class="num">Impôt</th></tr></thead><tbody>${s.detail.map((x) => `<tr><td>${T(x.from)} – ${x.to === Infinity ? 'au-delà' : T(x.to)}</td><td class="num">${x.rate} %</td><td>${C.P_STATUS[x.status][0]}</td><td class="num">${T(x.slice)}</td><td class="num">${T(x.amount)}</td></tr>`).join('')}<tr class="total"><td colspan="4">Impôt simulé</td><td class="num">${T(s.tax)}</td></tr></tbody></table>
+          ${d ? '' : pending('declaration', 'La déclaration préremplie n’a pas encore été intégrée.')}</section>
+
+        <section><h2><span>04</span>Impôt sur la fortune</h2>
+          ${w ? `${origin('fortune', ' — déclaration préremplie en annexe B')}
+          <table class="calc"><tbody><tr><td>Patrimoine déclaré</td><td class="num">${T(w.declared)}</td></tr><tr><td>Éléments exclus (${w.excluded.length}) — à confirmer</td><td class="num">− ${T(w.exclTotal)}</td></tr><tr class="total"><td>Base imposable estimée</td><td class="num">${T(w.base)}</td></tr><tr><td>Taux de démonstration ${K.pill(C.P_STATUS, w.status)}</td><td class="num">${pct(w.rate)}</td></tr><tr class="total"><td>Impôt indicatif</td><td class="num">${T(w.tax)}</td></tr></tbody></table>`
+          : pending('fortune', 'L’évaluation de l’impôt sur la fortune n’a pas été intégrée à ce rapport.')}</section>
+
+        <section><h2><span>05</span>Compte épargne en actions (CEA)</h2>
+          ${c ? `${origin('cea')}
+          <dl class="kv" style="margin-bottom:12px"><dt>Données de la simulation</dt><dd>Revenu annuel brut imposable ${T(c.input.gross)} · ${C.MARITAL[c.input.marital]} · ${c.input.children ? c.input.children + ' enfant' + (c.input.children > 1 ? 's' : '') : 'aucun enfant'} · ${C.PRO[c.input.pro]}${c.input.pro === 1 ? (c.input.fees ? ', frais de profession' : ', sans frais de profession') : ''}</dd><dt>Compte ouvert le</dt><dd>${c.opened ? new Date(c.opened + 'T12:00:00').toLocaleDateString('fr-FR') : '— à renseigner'}</dd></dl>
+          <table class="calc"><thead><tr><th></th><th class="num">Placement du client</th><th class="num">Placement optimal</th></tr></thead><tbody>
+            <tr><td>Revenu annuel net imposable (avant CEA)</td><td class="num">${T(c.net)}</td><td class="num">${T(c.net)}</td></tr>
+            <tr><td>Montant CEA</td><td class="num">${T(c.amount)}</td><td class="num">${T(c.optimum)}</td></tr>
+            <tr><td>Revenu annuel net imposable (après CEA)</td><td class="num">${T(c.netAfter)}</td><td class="num">${T(c.netOptimum)}</td></tr>
+            <tr><td>Impôt annuel</td><td class="num">${T(c.tax)}</td><td class="num">${T(c.tax)}</td></tr>
+            <tr><td>Minimum d’impôt</td><td class="num">${T(c.minTax)}</td><td class="num">${T(c.minTax)}</td></tr>
+            <tr class="total"><td>Gain d’impôt annuel</td><td class="num">${T(c.gain)}</td><td class="num">${T(c.gainOpt)}</td></tr>
+            <tr><td>Gain d’impôt mensuel</td><td class="num">${T(c.gain / 12)}</td><td class="num">${T(c.gainOpt / 12)}</td></tr></tbody></table>
+          <p class="small muted" style="margin-top:8px">Calcul repris du simulateur public d’Amen Invest : versements déductibles dans la limite de ${T(c.ceiling)} par an, impôt ramené au plus à un minimum de 45 % de l’impôt dû, gain plafonné à 40 000 DT. Même barème et mêmes déductions qu’en section 03.</p>`
+          : pending('cea', 'Les résultats du simulateur CEA n’ont pas été intégrés à ce rapport.')}</section>
+
+        <p class="part">Partie 2 — Recommandations</p>
+        <section><h2><span>06</span>Recommandations d’avantages fiscaux</h2>
+          <p class="small muted" style="margin-bottom:12px">Dispositifs dont le client bénéficie ou pourrait bénéficier compte tenu de sa situation actuelle.</p>
+          ${adv.length ? adv.map((a, i) => `<div class="rec"><div class="rec__head"><div><b>${i + 1}. ${esc(a.title)}</b><div style="margin-top:6px">${K.pill(REC, recStatus)}</div></div><div class="rec__gain">${a.gain !== null ? `<b>${T(a.gain)}</b>` : '<b style="color:var(--ink-3)">—</b>'}<small>${esc(a.gainNote)}</small></div></div><dl>
+            <dt>Données utilisées</dt><dd>${esc(a.data)}</dd><dt>Règle ou dispositif</dt><dd>${esc(a.rule)}</dd><dt>Conditions d’éligibilité</dt><dd>${esc(a.eligibility)}</dd><dt>Risques et réserves</dt><dd>${esc(a.risks)}</dd><dt>Sources</dt><dd>${srcList(a.sources)}</dd></dl></div>`).join('')
+          : '<p class="muted">Aucun avantage fiscal identifié à partir des données du dossier.</p>'}</section>
+
+        <section><h2><span>07</span>Recommandations d’optimisation fiscale</h2>
+          <p class="small muted" style="margin-bottom:12px">Actions ou arbitrages que le client peut envisager, comparés à sa situation actuelle.</p>
+          ${opt.length ? opt.map((o, i) => `<div class="rec"><div class="rec__head"><div><b>${i + 1}. ${esc(o.title)}</b><div style="margin-top:6px">${K.pill(REC, recStatus)}</div></div><div class="rec__gain">${o.before !== null ? `<b>${T(o.before - o.after)}</b><small>Écart d’impôt simulé</small>` : '<b style="color:var(--ink-3)">—</b><small>Non chiffré</small>'}</div></div>
+            ${o.before !== null ? beforeAfter(o) : ''}<dl>
+            <dt>Action proposée</dt><dd>${esc(o.action)}</dd><dt>Conditions</dt><dd>${esc(o.conditions)}</dd><dt>Risques et réserves</dt><dd>${esc(o.risks)}</dd><dt>Sources</dt><dd>${srcList(o.sources)}</dd></dl></div>`).join('')
+          : '<p class="muted">Aucune piste d’optimisation identifiée à partir des données du dossier.</p>'}
+          <p class="small muted" style="margin-top:10px">Les écarts sont calculés avec le barème et le simulateur CEA d’Amen Invest${s.validated ? '' : ' (paramètres non encore validés par un expert)'}. Ils ne constituent pas une promesse de réduction d’impôt.</p></section>
+
+        <p class="part">Partie 3 — Justification et contrôle</p>
+        <section><h2><span>08</span>Sources et références</h2><table class="calc"><thead><tr><th>Type</th><th>Source</th></tr></thead><tbody>${usedSources.map((x) => `<tr><td style="white-space:nowrap">${C.SOURCES[x].type}</td><td>${esc(C.SOURCES[x].label)}</td></tr>`).join('')}</tbody></table>
+          <p class="small muted" style="margin-top:8px">Seule la source CEA est réelle ; les autres sources sont des exemples fictifs en attente des textes, sites et e-mails de référence.</p></section>
+        <section><h2><span>09</span>Hypothèses, réserves et éléments à confirmer</h2><ul class="list">${[...s.hypotheses, 'Barème, déductions et simulateur CEA repris du site public d’Amen Invest (ameninvest.com/espaces-clients/cea) : à valider par un expert fiscal.', ...k.confirm, ...k.inconsistent, ...missingDocs.map((x) => `Justificatif manquant : ${x.label}`), ...stale.map((x) => `${x} : résultat intégré avant la dernière modification du dossier.`)].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+        <section><h2><span>10</span>Validation de l’expert</h2>${f.status === 'valide' ? `<p><b>Validé par ${f.validatedBy}</b>, expert fiscal, le ${f.validatedAt}.${f.validationNote ? `<br>« ${esc(f.validationNote)} »` : ''}</p>` : `<p class="muted">${f.status === 'en_attente_validation' ? 'En attente de validation par un expert fiscal.' : 'Rapport non encore soumis à un expert fiscal.'}</p>`}</section>
+
+        ${d || w ? `<div class="annex"><p class="part">Annexes — Déclarations préremplies</p>
+          ${d ? `<section><h2><span>A</span>Déclaration annuelle de revenus préremplie</h2>${origin('declaration')}<div class="form-doc"><header><div><b>${C.DECL[d.type].label} — ${d.year}</b><div class="small muted">Contribuable : ${esc(f.first)} ${esc(f.last)} · ${f.ref} · ${f.resident ? 'résident' : 'non-résident'}</div></div><span class="demo-tag">Document de démonstration</span></header>
+            <table class="calc"><tbody>${d.lines.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.ok ? '<span class="ok">Vérifié</span>' : '<span class="ko">À vérifier</span>'}</td><td class="num">${T(l.value)}</td></tr>`).join('')}<tr class="total"><td colspan="2">Base imposable déclarée</td><td class="num">${T(d.base)}</td></tr><tr><td colspan="2">Impôt simulé sur cette base</td><td class="num">${T(d.tax)}</td></tr></tbody></table>
+            ${d.base !== d.dossierBase ? `<p class="small" style="margin-top:8px;color:var(--warn-ink)">Écart avec la base calculée dans le dossier (${T(d.dossierBase)}) : montants modifiés dans le formulaire, à justifier.</p>` : ''}</div></section>` : ''}
+          ${w ? `<section><h2><span>B</span>Déclaration de l’impôt sur la fortune préremplie</h2>${origin('fortune')}<div class="form-doc"><header><div><b>Impôt sur la fortune — ${f.year}</b><div class="small muted">Contribuable : ${esc(f.first)} ${esc(f.last)} · ${f.ref}</div></div><span class="demo-tag">Document de démonstration</span></header>
+            <table class="calc"><tbody>${w.form.map((l) => `<tr><td>${esc(l.label)}</td><td>${l.ok ? '<span class="ok">Vérifié</span>' : '<span class="ko">À vérifier</span>'}</td><td class="num">${l.value < 0 ? '− ' + T(-l.value) : T(l.value)}</td></tr>`).join('')}<tr class="total"><td colspan="2">Base imposable déclarée</td><td class="num">${T(w.base)}</td></tr><tr><td colspan="2">Impôt indicatif (taux de démonstration ${pct(w.rate)})</td><td class="num">${T(w.tax)}</td></tr></tbody></table></div></section>` : ''}
+        </div>` : ''}
+      </div>`
+    $('print').addEventListener('click', () => window.print())
+    $('submit')?.addEventListener('click', () => { C.actions.submit(f.id, 'Amine Ben Salah'); toast('Rapport soumis à un expert fiscal'); render() })
+  }
+  $('f-validate').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!$('mv-ok').checked) { $('mv-err').hidden = false; $('mv-err').innerHTML = `${ico('alert')}Cochez l’attestation de vérification.`; return $('mv-ok').focus() }
+    C.actions.validate(id, 'Inès Bouaziz', $('mv-c').value.trim()); $('mv-err').hidden = true; closeModal($('m-validate')); toast('Rapport validé'); render()
+  })
+  render()
+})()
+</script>
+</body>
+</html>
