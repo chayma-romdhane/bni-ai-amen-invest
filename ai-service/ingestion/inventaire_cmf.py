@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Inventaire des textes de référence du CMF (carte P0-8).
 
 Lit UNE fois la page https://www.cmf.tn/?q=textes-de-référence et écrit un CSV :
