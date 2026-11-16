@@ -1,3 +1,4 @@
+# backend/app/schemas/document.py
 from datetime import date
 from enum import Enum
 
@@ -8,6 +9,7 @@ class Statut(str, Enum):
     en_vigueur = "en_vigueur"
     modifie = "modifie"
     abroge = "abroge"
+    inconnu = "inconnu"
 
 
 class Langue(str, Enum):
@@ -23,7 +25,7 @@ class Document(BaseModel):
     autorite: str | None = None               # CMF, Ministère des Finances, JORT...
     domaine: str                              # fiscalite, juridique, marche_financier...
     langue: Langue
-    statut: Statut = Statut.en_vigueur
+    statut: Statut
     url_origine: HttpUrl | None = None
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     chemin_fichier: str
@@ -34,5 +36,5 @@ class Passage(BaseModel):
     document_id: str
     ordre: int
     page: int | None = None
-    article: str | None = None                
+    article: str | None = None                # ex. "Article 12"
     texte: str
