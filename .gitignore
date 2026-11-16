@@ -29,3 +29,6 @@ __pycache__/
 
 # --- Vidéos de démo (volumineuses, non versionnées)
 *.mp4
+
+# --- Corpus documentaire (PDF lourds, stock�s hors Git)
+data/ressources/
