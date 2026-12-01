@@ -1,0 +1,11 @@
+# Chargement du corpus (charger_doc.py, charger_relations.py)
+python-dotenv>=1.0
+psycopg[binary]>=3.1
+minio>=7.2
+# Extraction des relations (extraire_relations.py)
+pypdf>=4.0
+pymupdf>=1.24        # recommandé : lit mieux les PDF arabes ; indispensable pour --ocr
+# OCR des PDF scannés (option --ocr). Installer aussi Tesseract avec les langues Français et Arabic :
+#   https://github.com/UB-Mannheim/tesseract/wiki  (cocher « Arabic » dans les données de langue)
+pytesseract>=0.3.10
+pillow>=10.0
