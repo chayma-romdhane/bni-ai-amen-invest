@@ -1,5 +1,5 @@
 """Erreur métier au format unique {code, message, details}."""
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 class ErreurMetier(Exception):
     def __init__(self, status: int, code: str, message: str,
-                 details: Optional[dict[str, Any]] = None):
+                 details: dict[str, Any] | None = None):
         self.status, self.code, self.message, self.details = status, code, message, details
 
 

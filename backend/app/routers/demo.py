@@ -1,8 +1,14 @@
 """Données factices du contrat (à remplacer par la base à l'étape 1 de la Phase 1)."""
 from app.schemas.api import DocumentDetail, Passage, Relation
 from app.schemas.enums import (
-    Autorite, Domaine, Langue, Nature, StatutJuridique, StatutPublication,
-    TypeDocument, TypeRelation,
+    Autorite,
+    Domaine,
+    Langue,
+    Nature,
+    StatutJuridique,
+    StatutPublication,
+    TypeDocument,
+    TypeRelation,
 )
 
 DOCUMENTS: list[DocumentDetail] = [

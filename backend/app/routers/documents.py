@@ -1,17 +1,30 @@
 import hashlib
 import uuid
-from typing import Optional
+from typing import Annotated
 
 from fastapi import APIRouter, File, Path, Query, UploadFile
 
 from app.errors import ErreurMetier
 from app.routers import demo
 from app.schemas.api import (
-    DocumentDetail, DocumentModification, DocumentResume, ErreurAPI,
-    FichierOriginal, ID_DOCUMENT, Page, Passage, RelationsDocument, UploadReponse,
+    ID_DOCUMENT,
+    DocumentDetail,
+    DocumentModification,
+    DocumentResume,
+    ErreurAPI,
+    FichierOriginal,
+    Page,
+    Passage,
+    RelationsDocument,
+    UploadReponse,
 )
 from app.schemas.enums import (
-    Autorite, Domaine, Langue, Nature, StatutJuridique, StatutPublication,
+    Autorite,
+    Domaine,
+    Langue,
+    Nature,
+    StatutJuridique,
+    StatutPublication,
     TypeDocument,
 )
 
@@ -32,14 +45,14 @@ def _doc_ou_404(doc_id: str) -> DocumentDetail:
 def lister_documents(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    q: Optional[str] = Query(None, description="Recherche dans le titre et le numéro"),
-    type: Optional[TypeDocument] = None,
-    autorite: Optional[Autorite] = None,
-    domaine: Optional[Domaine] = None,
-    langue: Optional[Langue] = None,
-    nature: Optional[Nature] = None,
-    statut_juridique: Optional[StatutJuridique] = None,
-    statut_publication: Optional[StatutPublication] = None,
+    q: str | None = Query(None, description="Recherche dans le titre et le numéro"),
+    type: TypeDocument | None = None,
+    autorite: Autorite | None = None,
+    domaine: Domaine | None = None,
+    langue: Langue | None = None,
+    nature: Nature | None = None,
+    statut_juridique: StatutJuridique | None = None,
+    statut_publication: StatutPublication | None = None,
 ) -> Page[DocumentResume]:
     docs = list(demo.DOCUMENTS)
     if q:
@@ -59,7 +72,7 @@ def lister_documents(
 @router.post("", response_model=UploadReponse, status_code=202,
              summary="Téléverser un document (traitement asynchrone)",
              responses={409: {"model": ErreurAPI, "description": "SHA-256 déjà connu"}})
-async def televerser_document(file: UploadFile = File(...)) -> UploadReponse:
+async def televerser_document(file: Annotated[UploadFile, File()]) -> UploadReponse:
     sha = hashlib.sha256()
     while bloc := await file.read(1024 * 1024):
         sha.update(bloc)

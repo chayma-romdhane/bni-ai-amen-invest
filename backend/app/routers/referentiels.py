@@ -4,8 +4,14 @@ from fastapi import APIRouter
 
 from app.schemas.api import Referentiels, ValeurReferentiel
 from app.schemas.enums import (
-    Autorite, Domaine, Langue, Nature, StatutJuridique, StatutPublication,
-    TypeDocument, TypeRelation,
+    Autorite,
+    Domaine,
+    Langue,
+    Nature,
+    StatutJuridique,
+    StatutPublication,
+    TypeDocument,
+    TypeRelation,
 )
 
 router = APIRouter(tags=["référentiels"])

@@ -15,11 +15,13 @@ class Statut(str, Enum):
 class Langue(str, Enum):
     fr = "fr"
     ar = "ar"
+    fr_ar = "fr/ar"
 
 
 class Document(BaseModel):
     id: str                                   # ex. "doc_0001"
     titre: str
+    type: str | None = None
     numero: str | None = None                 # ex. "Loi n° 2009-64"
     date_publication: date | None = None
     autorite: str | None = None               # CMF, Ministère des Finances, JORT...

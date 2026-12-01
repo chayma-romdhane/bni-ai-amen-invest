@@ -1,7 +1,10 @@
 from fastapi import APIRouter
 
 from app.schemas.api import (
-    QuestionReponse, QuestionRequete, RechercheReponse, RechercheRequete,
+    QuestionReponse,
+    QuestionRequete,
+    RechercheReponse,
+    RechercheRequete,
 )
 from app.schemas.enums import Langue
 

@@ -3,9 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from . import health, storage
 from .errors import installer_gestion_erreurs
 from .routers import documents, jobs, recherche, referentiels
-from . import health, storage
 
 
 @asynccontextmanager

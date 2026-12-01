@@ -1,11 +1,19 @@
 """Modèles de requête/réponse du contrat d'API v1 (FastAPI + Pydantic v2)."""
-from typing import Any, Generic, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field
 
 from app.schemas.enums import (
-    Autorite, Domaine, EtatJob, Langue, ModeRecherche, Nature,
-    StatutJuridique, StatutPublication, TypeDocument, TypeRelation,
+    Autorite,
+    Domaine,
+    EtatJob,
+    Langue,
+    ModeRecherche,
+    Nature,
+    StatutJuridique,
+    StatutPublication,
+    TypeDocument,
+    TypeRelation,
 )
 
 T = TypeVar("T")
@@ -25,7 +33,7 @@ class Page(BaseModel, Generic[T]):
 class ErreurAPI(BaseModel):
     code: str = Field(examples=["document_introuvable"])
     message: str
-    details: Optional[dict[str, Any]] = None
+    details: dict[str, Any] | None = None
 
 
 # ---------- Référentiels ----------
@@ -50,43 +58,43 @@ class DocumentResume(BaseModel):
     id: str = Field(pattern=ID_DOCUMENT, examples=["D0001"])
     titre: str
     type: TypeDocument
-    numero: Optional[str] = None
-    date_texte: Optional[str] = Field(default=None, pattern=DATE_PARTIELLE)
+    numero: str | None = None
+    date_texte: str | None = Field(default=None, pattern=DATE_PARTIELLE)
     autorite: Autorite
     domaine: Domaine
     langue: Langue
     nature: Nature
     statut_juridique: StatutJuridique
     statut_publication: StatutPublication
-    url_officielle: Optional[str] = None
-    pages: Optional[int] = Field(default=None, ge=1)
+    url_officielle: str | None = None
+    pages: int | None = Field(default=None, ge=1)
     scanne: bool = False
 
 
 class DocumentDetail(DocumentResume):
     nom_stable: str
     sha256: str
-    taille_ko: Optional[int] = None
-    date_collecte: Optional[str] = Field(default=None, pattern=DATE_PARTIELLE)
-    remarques: Optional[str] = None
-    doublon_de: Optional[str] = Field(default=None, pattern=ID_DOCUMENT)
+    taille_ko: int | None = None
+    date_collecte: str | None = Field(default=None, pattern=DATE_PARTIELLE)
+    remarques: str | None = None
+    doublon_de: str | None = Field(default=None, pattern=ID_DOCUMENT)
     nb_passages: int = 0
     nb_relations: int = 0
 
 
 class DocumentModification(BaseModel):
     """PATCH : seuls les champs fournis sont modifiés."""
-    titre: Optional[str] = None
-    type: Optional[TypeDocument] = None
-    numero: Optional[str] = None
-    date_texte: Optional[str] = Field(default=None, pattern=DATE_PARTIELLE)
-    autorite: Optional[Autorite] = None
-    domaine: Optional[Domaine] = None
-    langue: Optional[Langue] = None
-    nature: Optional[Nature] = None
-    statut_juridique: Optional[StatutJuridique] = None
-    url_officielle: Optional[str] = None
-    remarques: Optional[str] = None
+    titre: str | None = None
+    type: TypeDocument | None = None
+    numero: str | None = None
+    date_texte: str | None = Field(default=None, pattern=DATE_PARTIELLE)
+    autorite: Autorite | None = None
+    domaine: Domaine | None = None
+    langue: Langue | None = None
+    nature: Nature | None = None
+    statut_juridique: StatutJuridique | None = None
+    url_officielle: str | None = None
+    remarques: str | None = None
 
 
 class UploadReponse(BaseModel):
@@ -104,19 +112,19 @@ class FichierOriginal(BaseModel):
 class JobStatut(BaseModel):
     job_id: str
     etat: EtatJob
-    etape: Optional[str] = Field(default=None, examples=["ocr", "decoupage", "embeddings"])
+    etape: str | None = Field(default=None, examples=["ocr", "decoupage", "embeddings"])
     progression: float = Field(default=0.0, ge=0.0, le=1.0)
-    erreur: Optional[str] = None
+    erreur: str | None = None
 
 
 # ---------- Passages et relations ----------
 class Passage(BaseModel):
     id: str = Field(examples=["D0001-P0012"])
     document_id: str = Field(pattern=ID_DOCUMENT)
-    article: Optional[str] = Field(default=None, examples=["Article 12"])
+    article: str | None = Field(default=None, examples=["Article 12"])
     hierarchie: list[str] = Field(default_factory=list, examples=[["Titre II", "Chapitre 1"]])
     texte: str
-    page_debut: Optional[int] = Field(default=None, ge=1)
+    page_debut: int | None = Field(default=None, ge=1)
     langue: Langue
 
 
@@ -124,9 +132,9 @@ class Relation(BaseModel):
     type: TypeRelation
     source_id: str = Field(pattern=ID_DOCUMENT)
     # La cible peut être hors corpus : on garde alors seulement un libellé.
-    cible_id: Optional[str] = Field(default=None, pattern=ID_DOCUMENT)
-    cible_libelle: Optional[str] = None
-    precision: Optional[str] = Field(default=None, examples=["art. 49"])
+    cible_id: str | None = Field(default=None, pattern=ID_DOCUMENT)
+    cible_libelle: str | None = None
+    precision: str | None = Field(default=None, examples=["art. 49"])
 
 
 class RelationsDocument(BaseModel):
@@ -136,11 +144,11 @@ class RelationsDocument(BaseModel):
 
 # ---------- Recherche ----------
 class FiltresRecherche(BaseModel):
-    type: Optional[TypeDocument] = None
-    autorite: Optional[Autorite] = None
-    domaine: Optional[Domaine] = None
-    langue: Optional[Langue] = None
-    statut_juridique: Optional[StatutJuridique] = None
+    type: TypeDocument | None = None
+    autorite: Autorite | None = None
+    domaine: Domaine | None = None
+    langue: Langue | None = None
+    statut_juridique: StatutJuridique | None = None
 
 
 class RechercheRequete(BaseModel):
@@ -167,8 +175,8 @@ class RechercheReponse(BaseModel):
 # ---------- Questions ----------
 class QuestionRequete(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
-    langue: Optional[Langue] = None
-    conversation_id: Optional[str] = None
+    langue: Langue | None = None
+    conversation_id: str | None = None
 
 
 class Citation(BaseModel):
