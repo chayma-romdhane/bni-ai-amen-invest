@@ -52,7 +52,7 @@ RE_ID = re.compile(r"^D\d{4,}$")
 RE_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 RE_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 RE_ANNEE = re.compile(r"^\d{4}$")
-CHAMPS_MAJ = ("titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut", "url_origine", "type")
+CHAMPS_MAJ = ("titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut_juridique", "url_origine", "type")
 
 
 def lp(p):
@@ -162,7 +162,7 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
         docs.append(dict(
             id=i, titre=r["titre"].strip(), numero=(r.get("numero") or "").strip() or None, date_publication=d,
             autorite=(r.get("autorite") or "").strip() or None, domaine=r["domaine"].strip(), langue=langue,
-            statut=statut, url_origine=(r.get("url_officielle") or "").strip() or None,
+            statut_juridique=statut, url_origine=(r.get("url_officielle") or "").strip() or None,
             type=(r.get("type") or "").strip() or None, sha256=sha,
             chemin_fichier=cle_objet(r), _fichier=fichier))
     # deux documents de l'inventaire ne peuvent pas avoir la même clé MinIO ni le même sha256
@@ -240,8 +240,8 @@ def planifier(cur, docs):
 
 def inserer(cur, nouveaux, existants, maj):
     """Insère les nouveaux ; avec --maj, met à jour les métadonnées des autres. -> nombre mis à jour."""
-    cols = ("id", "titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut",
-            "url_origine", "type", "sha256", "chemin_fichier")
+    cols = ("id", "titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut_juridique",
+        "url_origine", "type", "sha256", "chemin_fichier")
     sql = f"INSERT INTO documents ({', '.join(cols)}) VALUES ({', '.join('%(' + c + ')s' for c in cols)})"
     for d in nouveaux:
         cur.execute(sql, d)
@@ -249,7 +249,7 @@ def inserer(cur, nouveaux, existants, maj):
     if maj:
         sets = ", ".join(f"{c} = %({c})s" for c in CHAMPS_MAJ)
         for d in existants:
-            cur.execute("SELECT titre, numero, date_publication, autorite, domaine, langue::text, statut::text, "
+            cur.execute("SELECT titre, numero, date_publication, autorite, domaine, langue::text, statut_juridique::text, "
                         "url_origine, type FROM documents WHERE id = %s", (d["id"],))
             if tuple(cur.fetchone()) != tuple(d[c] for c in CHAMPS_MAJ):
                 cur.execute(f"UPDATE documents SET {sets} WHERE id = %(id)s", d)
@@ -293,7 +293,7 @@ def main(argv=None):
             print("  -", e)
         print("\nCorrigez l'inventaire (ou corrections_manuelles.csv) puis relancez.")
         return 1
-    stat = Counter(d["statut"] for d in docs)
+    stat = Counter(d["statut_juridique"] for d in docs)
     print(f"  OK : {len(docs)} documents à charger | {len(doublons)} doublons exacts ignorés | "
           f"{len(absents)} PDF absents ignorés")
     print("  statuts :", dict(stat.most_common()), "| langues :", dict(Counter(d["langue"] for d in docs).most_common()))
