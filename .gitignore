@@ -34,3 +34,5 @@ __pycache__/
 
 # --- Corpus documentaire (PDF lourds, stock�s hors Git)
 data/ressources/
+
+/ressources/
