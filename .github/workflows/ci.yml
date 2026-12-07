@@ -12,6 +12,16 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && ruff check .
       - run: cd backend && python -m pytest
+  ai-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ai-service/requirements-dev.txt
+      - run: cd ai-service && ruff check .
+      - run: cd ai-service && python -m pytest
   compose:
     runs-on: ubuntu-latest
     steps:

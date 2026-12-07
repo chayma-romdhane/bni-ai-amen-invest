@@ -1,0 +1,2076 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BNI-AI API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/referentiels": {
+      "get": {
+        "tags": [
+          "référentiels"
+        ],
+        "summary": "Valeurs autorisées pour les filtres et les formulaires",
+        "operationId": "lire_referentiels_api_v1_referentiels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Referentiels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Lister les documents",
+        "operationId": "lister_documents_api_v1_documents_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recherche dans le titre et le numéro",
+              "title": "Q"
+            },
+            "description": "Recherche dans le titre et le numéro"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TypeDocument"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "autorite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Autorite"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Autorite"
+            }
+          },
+          {
+            "name": "domaine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Domaine"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domaine"
+            }
+          },
+          {
+            "name": "langue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Langue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Langue"
+            }
+          },
+          {
+            "name": "nature",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Nature"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nature"
+            }
+          },
+          {
+            "name": "statut_juridique",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatutJuridique"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut Juridique"
+            }
+          },
+          {
+            "name": "statut_publication",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatutPublication"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut Publication"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentResume_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Téléverser un document (traitement asynchrone)",
+        "operationId": "televerser_document_api_v1_documents_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_televerser_document_api_v1_documents_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadReponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SHA-256 déjà connu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Détail d'un document",
+        "operationId": "lire_document_api_v1_documents__doc_id__get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Corriger les métadonnées",
+        "operationId": "modifier_document_api_v1_documents__doc_id__patch",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/publication": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Publier un document en attente",
+        "operationId": "publier_document_api_v1_documents__doc_id__publication_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Déjà publié",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/fichier": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "URL temporaire vers le fichier original (MinIO)",
+        "operationId": "lire_fichier_api_v1_documents__doc_id__fichier_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichierOriginal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/passages": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Articles du document, avec hiérarchie",
+        "operationId": "lister_passages_api_v1_documents__doc_id__passages_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Passage_"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/relations": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Relations entrantes et sortantes (9 types)",
+        "operationId": "lister_relations_api_v1_documents__doc_id__relations_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^D\\d{4}$",
+              "description": "Identifiant stable, ex. D0001",
+              "title": "Doc Id"
+            },
+            "description": "Identifiant stable, ex. D0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationsDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "traitements"
+        ],
+        "summary": "État d'un traitement d'ingestion",
+        "operationId": "lire_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recherche": {
+      "post": {
+        "tags": [
+          "recherche et questions"
+        ],
+        "summary": "Recherche de passages (lexicale, vectorielle ou hybride)",
+        "operationId": "rechercher_api_v1_recherche_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RechercheRequete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechercheReponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions": {
+      "post": {
+        "tags": [
+          "recherche et questions"
+        ],
+        "summary": "Poser une question et obtenir une réponse sourcée",
+        "operationId": "poser_question_api_v1_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionReponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Liveness",
+        "description": "L'API tourne (ne contacte aucun autre service).",
+        "operationId": "liveness_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Liveness Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/services": {
+      "get": {
+        "summary": "Services",
+        "description": "État de PostgreSQL, Neo4j et MinIO.",
+        "operationId": "services_health_services_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Services Health Services Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Autorite": {
+        "type": "string",
+        "enum": [
+          "Parlement",
+          "Gouvernement",
+          "Président de la République",
+          "Ministère des Finances",
+          "CMF",
+          "BVMT",
+          "CTAF",
+          "BCT",
+          "Tunisie Clearing",
+          "inconnu"
+        ],
+        "title": "Autorite"
+      },
+      "Body_televerser_document_api_v1_documents_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_televerser_document_api_v1_documents_post"
+      },
+      "Citation": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Document Id"
+          },
+          "passage_id": {
+            "type": "string",
+            "title": "Passage Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "extrait": {
+            "type": "string",
+            "title": "Extrait"
+          },
+          "statut_juridique": {
+            "$ref": "#/components/schemas/StatutJuridique"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "passage_id",
+          "reference",
+          "extrait",
+          "statut_juridique"
+        ],
+        "title": "Citation"
+      },
+      "DocumentDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Id",
+            "examples": [
+              "D0001"
+            ]
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeDocument"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "date_texte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Texte"
+          },
+          "autorite": {
+            "$ref": "#/components/schemas/Autorite"
+          },
+          "domaine": {
+            "$ref": "#/components/schemas/Domaine"
+          },
+          "langue": {
+            "$ref": "#/components/schemas/Langue"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/Nature"
+          },
+          "statut_juridique": {
+            "$ref": "#/components/schemas/StatutJuridique"
+          },
+          "statut_publication": {
+            "$ref": "#/components/schemas/StatutPublication"
+          },
+          "url_officielle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Officielle"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "scanne": {
+            "type": "boolean",
+            "title": "Scanne",
+            "default": false
+          },
+          "nom_stable": {
+            "type": "string",
+            "title": "Nom Stable"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "taille_ko": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taille Ko"
+          },
+          "date_collecte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Collecte"
+          },
+          "remarques": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarques"
+          },
+          "doublon_de": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^D\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doublon De"
+          },
+          "nb_passages": {
+            "type": "integer",
+            "title": "Nb Passages",
+            "default": 0
+          },
+          "nb_relations": {
+            "type": "integer",
+            "title": "Nb Relations",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titre",
+          "type",
+          "autorite",
+          "domaine",
+          "langue",
+          "nature",
+          "statut_juridique",
+          "statut_publication",
+          "nom_stable",
+          "sha256"
+        ],
+        "title": "DocumentDetail"
+      },
+      "DocumentModification": {
+        "properties": {
+          "titre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titre"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "date_texte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Texte"
+          },
+          "autorite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Autorite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "domaine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Domaine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "langue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Langue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Nature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statut_juridique": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutJuridique"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url_officielle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Officielle"
+          },
+          "remarques": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarques"
+          }
+        },
+        "type": "object",
+        "title": "DocumentModification",
+        "description": "PATCH : seuls les champs fournis sont modifiés."
+      },
+      "DocumentResume": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Id",
+            "examples": [
+              "D0001"
+            ]
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeDocument"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "date_texte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Texte"
+          },
+          "autorite": {
+            "$ref": "#/components/schemas/Autorite"
+          },
+          "domaine": {
+            "$ref": "#/components/schemas/Domaine"
+          },
+          "langue": {
+            "$ref": "#/components/schemas/Langue"
+          },
+          "nature": {
+            "$ref": "#/components/schemas/Nature"
+          },
+          "statut_juridique": {
+            "$ref": "#/components/schemas/StatutJuridique"
+          },
+          "statut_publication": {
+            "$ref": "#/components/schemas/StatutPublication"
+          },
+          "url_officielle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Officielle"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "scanne": {
+            "type": "boolean",
+            "title": "Scanne",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titre",
+          "type",
+          "autorite",
+          "domaine",
+          "langue",
+          "nature",
+          "statut_juridique",
+          "statut_publication"
+        ],
+        "title": "DocumentResume"
+      },
+      "Domaine": {
+        "type": "string",
+        "enum": [
+          "marché financier",
+          "fiscal",
+          "investissement",
+          "post-marché / dépositaire",
+          "LAB-FT",
+          "assurance"
+        ],
+        "title": "Domaine"
+      },
+      "ErreurAPI": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "document_introuvable"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErreurAPI"
+      },
+      "EtatJob": {
+        "type": "string",
+        "enum": [
+          "en_attente",
+          "en_cours",
+          "termine",
+          "echec"
+        ],
+        "title": "EtatJob"
+      },
+      "FichierOriginal": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expire_dans_s": {
+            "type": "integer",
+            "title": "Expire Dans S",
+            "default": 900
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "FichierOriginal"
+      },
+      "FiltresRecherche": {
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "autorite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Autorite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "domaine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Domaine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "langue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Langue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statut_juridique": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutJuridique"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "FiltresRecherche"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "JobStatut": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatJob"
+          },
+          "etape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etape",
+            "examples": [
+              "ocr",
+              "decoupage",
+              "embeddings"
+            ]
+          },
+          "progression": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Progression",
+            "default": 0.0
+          },
+          "erreur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "etat"
+        ],
+        "title": "JobStatut"
+      },
+      "Langue": {
+        "type": "string",
+        "enum": [
+          "fr",
+          "ar",
+          "fr/ar"
+        ],
+        "title": "Langue"
+      },
+      "ModeRecherche": {
+        "type": "string",
+        "enum": [
+          "lexical",
+          "vectoriel",
+          "hybride"
+        ],
+        "title": "ModeRecherche"
+      },
+      "Nature": {
+        "type": "string",
+        "enum": [
+          "normatif",
+          "non normatif"
+        ],
+        "title": "Nature"
+      },
+      "Page_DocumentResume_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentResume"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[DocumentResume]"
+      },
+      "Page_Passage_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Passage]"
+      },
+      "Passage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "D0001-P0012"
+            ]
+          },
+          "document_id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Document Id"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article",
+            "examples": [
+              "Article 12"
+            ]
+          },
+          "hierarchie": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hierarchie",
+            "examples": [
+              [
+                "Titre II",
+                "Chapitre 1"
+              ]
+            ]
+          },
+          "texte": {
+            "type": "string",
+            "title": "Texte"
+          },
+          "page_debut": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Debut"
+          },
+          "langue": {
+            "$ref": "#/components/schemas/Langue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "texte",
+          "langue"
+        ],
+        "title": "Passage"
+      },
+      "QuestionReponse": {
+        "properties": {
+          "reponse": {
+            "type": "string",
+            "title": "Reponse"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "agents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Agents",
+            "examples": [
+              [
+                "juridique"
+              ]
+            ]
+          },
+          "langue": {
+            "$ref": "#/components/schemas/Langue"
+          },
+          "necessite_validation": {
+            "type": "boolean",
+            "title": "Necessite Validation",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "reponse",
+          "citations",
+          "langue"
+        ],
+        "title": "QuestionReponse"
+      },
+      "QuestionRequete": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Question"
+          },
+          "langue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Langue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "QuestionRequete"
+      },
+      "RechercheReponse": {
+        "properties": {
+          "resultats": {
+            "items": {
+              "$ref": "#/components/schemas/ResultatRecherche"
+            },
+            "type": "array",
+            "title": "Resultats"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "duree_ms": {
+            "type": "integer",
+            "title": "Duree Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resultats",
+          "total",
+          "duree_ms"
+        ],
+        "title": "RechercheReponse"
+      },
+      "RechercheRequete": {
+        "properties": {
+          "requete": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Requete"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ModeRecherche",
+            "default": "hybride"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 10
+          },
+          "filtres": {
+            "$ref": "#/components/schemas/FiltresRecherche"
+          },
+          "inclure_abroges": {
+            "type": "boolean",
+            "title": "Inclure Abroges",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "requete"
+        ],
+        "title": "RechercheRequete"
+      },
+      "Referentiels": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Types"
+          },
+          "autorites": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Autorites"
+          },
+          "domaines": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Domaines"
+          },
+          "langues": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Langues"
+          },
+          "natures": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Natures"
+          },
+          "statuts_juridiques": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Statuts Juridiques"
+          },
+          "statuts_publication": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Statuts Publication"
+          },
+          "types_relation": {
+            "items": {
+              "$ref": "#/components/schemas/ValeurReferentiel"
+            },
+            "type": "array",
+            "title": "Types Relation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "types",
+          "autorites",
+          "domaines",
+          "langues",
+          "natures",
+          "statuts_juridiques",
+          "statuts_publication",
+          "types_relation"
+        ],
+        "title": "Referentiels"
+      },
+      "Relation": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/TypeRelation"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Source Id"
+          },
+          "cible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^D\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Id"
+          },
+          "cible_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Libelle"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision",
+            "examples": [
+              "art. 49"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "source_id"
+        ],
+        "title": "Relation"
+      },
+      "RelationsDocument": {
+        "properties": {
+          "sortantes": {
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            },
+            "type": "array",
+            "title": "Sortantes"
+          },
+          "entrantes": {
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            },
+            "type": "array",
+            "title": "Entrantes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sortantes",
+          "entrantes"
+        ],
+        "title": "RelationsDocument"
+      },
+      "ResultatRecherche": {
+        "properties": {
+          "passage": {
+            "$ref": "#/components/schemas/Passage"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "examples": [
+              "Décret n° 2009-349 du 09/02/2009, art. 12"
+            ]
+          },
+          "statut_juridique": {
+            "$ref": "#/components/schemas/StatutJuridique"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passage",
+          "score",
+          "reference",
+          "statut_juridique"
+        ],
+        "title": "ResultatRecherche"
+      },
+      "StatutJuridique": {
+        "type": "string",
+        "enum": [
+          "en_vigueur",
+          "modifie",
+          "abroge",
+          "inconnu"
+        ],
+        "title": "StatutJuridique"
+      },
+      "StatutPublication": {
+        "type": "string",
+        "enum": [
+          "en_attente",
+          "publie"
+        ],
+        "title": "StatutPublication"
+      },
+      "TypeDocument": {
+        "type": "string",
+        "enum": [
+          "décret",
+          "loi",
+          "loi de finances",
+          "projet de loi de finances",
+          "arrêté",
+          "code",
+          "document budgétaire",
+          "décision générale CMF",
+          "règlement CMF",
+          "règlement BVMT",
+          "décision CTAF",
+          "circulaire BCT",
+          "règle de fonctionnement TCL",
+          "document d'application"
+        ],
+        "title": "TypeDocument"
+      },
+      "TypeRelation": {
+        "type": "string",
+        "enum": [
+          "modifie",
+          "abroge",
+          "remplace",
+          "applique",
+          "renvoie_a",
+          "exception_de",
+          "cite",
+          "concerne",
+          "traduction_de"
+        ],
+        "title": "TypeRelation"
+      },
+      "UploadReponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^D\\d{4}$",
+            "title": "Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "statut_publication": {
+            "$ref": "#/components/schemas/StatutPublication",
+            "default": "en_attente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "job_id",
+          "sha256"
+        ],
+        "title": "UploadReponse"
+      },
+      "ValeurReferentiel": {
+        "properties": {
+          "valeur": {
+            "type": "string",
+            "title": "Valeur"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valeur",
+          "libelle"
+        ],
+        "title": "ValeurReferentiel"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

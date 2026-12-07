@@ -11,8 +11,11 @@ Document de référence : `docs/BNI-AI_Cahier_des_charges.docx`. Les numéros de
 
 ```
 frontend/   Interface React (Vite + TypeScript + Tailwind). Données factices : src/data/seed.ts
-backend/    API FastAPI (Python 3.12) : app/ (main, config, health, storage), tests/
+backend/    API FastAPI (Python 3.12) : app/ (main, config, health, storage, api/, models/, schemas/), tests/
+ai-service/ ingestion/ (dont inventaire_cmf.py), retrieval/, graph/, agents/, tests/. Pas encore dans le compose
 db/init/    Scripts SQL exécutés à la création du volume PostgreSQL
+db/migrations/  Migrations Alembic (à venir avec P0-1)
+eval/       Jeu de test et scripts de mesure
 docs/       Documentation. docs/demos/ = anciennes démos (NE PAS MODIFIER) ; docs/systeme-de-design.md
 docker-compose.yml   PostgreSQL+pgvector, Neo4j, stockage objet S3, API. Le frontend tourne HORS Docker.
 ```
@@ -36,6 +39,7 @@ docker compose ps                # état des services
 docker compose logs -f backend   # logs de l'API
 cd frontend; npm run dev         # interface sur http://localhost:5173
 cd backend; python -m pytest     # tests ; ruff check . pour le style
+cd ai-service; python -m pytest  # idem pour ai-service
 ```
 
 URL : API http://localhost:8000/docs · état http://localhost:8000/health/services ·
@@ -111,8 +115,9 @@ choix du corpus pilote (P0-4), jeu de test (P0-5), demandes à Amen Invest (P0-6
 
 ## Conventions de travail
 
-- Une branche par carte Trello (`p1-3-decoupage-articles`), une pull request relue par l'autre membre du binôme
-  avant fusion dans `main`. `main` reste toujours fonctionnel.
+- Branches : `main` (protégée, PR obligatoire), `dev` (intégration), puis une branche par carte Trello
+  (`feature/P1-3-decoupage-articles`). Une pull request relue par l'autre membre du binôme avant fusion.
+  `main` reste toujours fonctionnel.
 - Commits courts et explicites, en français.
 - Python : `ruff check .` doit passer ; chaque module a ses tests. TypeScript en mode strict.
 - Chaque changement de découpage, de modèle ou de prompt se mesure sur le jeu de test (jamais « à l'œil »).

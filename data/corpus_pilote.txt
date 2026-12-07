@@ -1,0 +1,39 @@
+# Corpus pilote BNI-AI — un chemin (relatif à ressources/) par ligne. Lu par construire_inventaire.py
+
+# Socle : loi mère + décret d'application (bilingues FR/AR)
+CMF/cmf_textes_reference/Le marché financier/Décret n° 2006 - 795 du 23 mars 2006 - version arabe.pdf
+CMF/cmf_textes_reference/Le marché financier/Décret n° 2006 - 795 du 23 mars 2006.pdf
+CMF/cmf_textes_reference/Le marché financier/Loi n° 94 - 117 du 14 novembre 1994 - version arabe.pdf
+CMF/cmf_textes_reference/Le marché financier/Loi n° 94 - 117 du 14 novembre 1994.pdf
+
+# Statut des intermédiaires en bourse (décret 99-2478), FR/AR
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Statut des intermédiaires en bourse.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Statut des intermédiaires en bourse - version arabe.pdf
+
+# Décisions générales CMF — intermédiaires en bourse (DG 15 = dispositions exceptionnelles d'application de la DG 4 ; DG 15 AR = scanné arabe)
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision Générale du CMF n° 02 du 24 avril 2000.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision Générale du CMF n° 03 du 24 avril 2000.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision Générale du CMF n° 04 du 24 avril 2000.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision Générale du CMF n° 04 du 24 avril 2000 - version arabe.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision générale du CMF n° 15 du 25 Novembre 2011.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision générale du CMF n° 15 du 25 Novembre 2011 - version arabe.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision générale du CMF n° 7 du 1er juin 2001.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision générale du CMF n° 13 du 30 Décembre 2008.pdf
+CMF/cmf_textes_reference/Les intermédiaires en Bourse/Décision générale du CMF n° 14 du 29 Janvier 2009.pdf
+
+# Règlement général de la BVMT
+CMF/cmf_textes_reference/La bourse/Règlement général de la Bourse des Valeurs Mobilères.pdf
+
+# LAB-FT : loi 2003-75 (largement abrogée par la loi organique 2015-26), règlement CMF ancien vs actuel (scanné)
+Blanchissement d’argent et lutte contre le terrorisme/Loi n° 2003 - 75 du 10 décembre 2003.pdf
+CMF/cmf_textes_reference/La lutte contre le blanchiment d'argent, le financement du terrorisme/Loi organique n° 2015-26 du 07 août 2015 - version arabe.pdf
+CMF/cmf_textes_reference/La lutte contre le blanchiment d'argent, le financement du terrorisme/Règlement du Conseil du Marché Financier relatif aux mesures pratiques pour la répression du blanchiment d’argent et la (2).pdf
+CMF/cmf_textes_reference/La lutte contre le blanchiment d'argent, le financement du terrorisme/Règlement du Conseil du Marché Financier relatif aux mesures pratiques pour la répression du blanchiment d’argent et la.pdf
+
+# Pension livrée : loi + décret d'application + traitement fiscal (substitut de note commune, scanné)
+CMF/cmf_textes_reference/La pension livrée/Loi n° 2012 - 24 du 24 décembre 2012.pdf
+CMF/cmf_textes_reference/La pension livrée/Décret n° 2012 - 3416 du 31 décembre 2012.pdf
+pension livree/Traitement fiscal des opérations de pension livrée.pdf
+
+# Fiscal général : loi de finances 2020
+loi finance/lois_finances/2020/Loi_finances_2020_fr.pdf
