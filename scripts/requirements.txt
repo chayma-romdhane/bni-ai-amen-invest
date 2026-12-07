@@ -9,3 +9,6 @@ pymupdf>=1.24        # recommandé : lit mieux les PDF arabes ; indispensable po
 #   https://github.com/UB-Mannheim/tesseract/wiki  (cocher « Arabic » dans les données de langue)
 pytesseract>=0.3.10
 pillow>=10.0
+# Classement par corpus (classer_corpus.py)
+pandas>=2.0
+openpyxl>=3.1
