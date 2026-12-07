@@ -2,3 +2,4 @@
 # Distinctes de celles de l'API (backend/). LangGraph, BGE-M3, etc. arrivent phase par phase.
 requests>=2.31
 beautifulsoup4>=4.12
+pydantic>=2.7

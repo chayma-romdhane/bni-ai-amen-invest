@@ -9,4 +9,5 @@ COPY ingestion ./ingestion
 COPY retrieval ./retrieval
 COPY graph ./graph
 COPY agents ./agents
+COPY contracts ./contracts
 CMD ["python", "-c", "print('ai-service : aucun traitement par défaut, lancer un module avec python -m')"]
