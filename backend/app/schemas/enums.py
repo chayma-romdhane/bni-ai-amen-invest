@@ -87,3 +87,10 @@ class ModeRecherche(str, Enum):
     LEXICAL = "lexical"
     VECTORIEL = "vectoriel"
     HYBRIDE = "hybride"
+
+
+
+class TypeCorpus(str, Enum):
+    JURIDIQUE = "juridique"
+    FISCAL = "fiscal"
+    MIXTE = "fiscal et juridique"

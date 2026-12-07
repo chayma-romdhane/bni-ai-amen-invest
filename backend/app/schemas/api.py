@@ -12,6 +12,7 @@ from app.schemas.enums import (
     Nature,
     StatutJuridique,
     StatutPublication,
+    TypeCorpus,  # <- ajouté (type_corpus)
     TypeDocument,
     TypeRelation,
 )
@@ -62,6 +63,7 @@ class DocumentResume(BaseModel):
     date_texte: str | None = Field(default=None, pattern=DATE_PARTIELLE)
     autorite: Autorite
     domaine: Domaine
+    type_corpus: TypeCorpus | None = None  # <- ajouté (type_corpus)
     langue: Langue
     nature: Nature
     statut_juridique: StatutJuridique
@@ -90,6 +92,7 @@ class DocumentModification(BaseModel):
     date_texte: str | None = Field(default=None, pattern=DATE_PARTIELLE)
     autorite: Autorite | None = None
     domaine: Domaine | None = None
+    type_corpus: TypeCorpus | None = None  # <- ajouté (type_corpus)
     langue: Langue | None = None
     nature: Nature | None = None
     statut_juridique: StatutJuridique | None = None
@@ -147,6 +150,8 @@ class FiltresRecherche(BaseModel):
     type: TypeDocument | None = None
     autorite: Autorite | None = None
     domaine: Domaine | None = None
+    # Agent juridique : ["juridique", "fiscal et juridique"] ; agent fiscal : ["fiscal", "fiscal et juridique"]
+    type_corpus: list[TypeCorpus] | None = None  # <- ajouté (type_corpus)
     langue: Langue | None = None
     statut_juridique: StatutJuridique | None = None
 
