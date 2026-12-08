@@ -68,7 +68,7 @@ class RelationProposee(BaseModel):
     cible_id: IdDocument | None = None            # None si le texte cible n'est pas dans le corpus
     cible_citee: str | None = None
     articles: str | None = None
-    portee: Literal["totale", "partielle"] | None = None
+    portee: Literal["totale", "partielle"] | None = None   # seulement pour « abroge » (comme la table)
     confiance: Confiance = "moyenne"
     extrait: str | None = None                    # phrase du texte sur laquelle repose la relation
 
@@ -76,6 +76,8 @@ class RelationProposee(BaseModel):
     def _cible(self) -> "RelationProposee":
         if self.cible_id is None and not self.cible_citee:
             raise ValueError("une relation a une cible (cible_id) ou au moins un libellé")
+        if self.portee is not None and self.type != "abroge":
+            raise ValueError("la portée (totale ou partielle) ne concerne que « abroge »")
         return self
 
 
@@ -88,7 +90,7 @@ class DocumentEnAttente(BaseModel):
     source_url: str | None = None
     reference: ReferenceTexte
     doublon: Doublon | None = None
-    classement: Classement
+    classement: Classement | None = None          # vide tant que l'analyse n'est pas terminée
     texte_rattache_id: IdDocument | None = None   # texte existant visé (CDC §5.5 point 2)
     date_effet: Date | None = None
     articles_touches: list[ArticleTouche] = Field(default_factory=list)
@@ -98,7 +100,9 @@ class DocumentEnAttente(BaseModel):
 
     @model_validator(mode="after")
     def _coherence(self) -> "DocumentEnAttente":
-        if self.classement != "nouveau_texte" and self.texte_rattache_id is None:
+        if self.etat == "pret_pour_validation" and self.classement is None:
+            raise ValueError("un document prêt pour la validation est classé")
+        if self.classement not in (None, "nouveau_texte") and self.texte_rattache_id is None:
             raise ValueError("ce classement exige le texte rattaché (texte_rattache_id)")
         if self.classement == "texte_modificatif" and not self.articles_touches:
             raise ValueError("un texte modificatif liste les articles touchés")
@@ -164,6 +168,6 @@ def exemple_texte_modificatif() -> DocumentEnAttente:
             statut_propose="modifie", date_effet=Date(2026, 10, 1), confiance="haute",
         )],
         relations_proposees=[RelationProposee(type="modifie", cible_id="D0001", articles="art. 12",
-                                              portee="partielle")],
+                                              confiance="haute")],
         resume="Passe le reporting de trimestriel à mensuel (article 12).",
     )

@@ -62,6 +62,7 @@ class StatutJuridique(str, Enum):
 class StatutPublication(str, Enum):
     EN_ATTENTE = "en_attente"
     PUBLIE = "publie"
+    REFUSE = "refuse"  # refusé par le comité des risques (migration 009)
 
 
 class TypeRelation(str, Enum):

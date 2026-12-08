@@ -1,4 +1,5 @@
 """Modèles de requête/réponse du contrat d'API v1 (FastAPI + Pydantic v2)."""
+from datetime import date
 from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, Field
@@ -125,6 +126,8 @@ class Passage(BaseModel):
     id: str = Field(examples=["D0001-P0012"])
     document_id: str = Field(pattern=ID_DOCUMENT)
     article: str | None = Field(default=None, examples=["Article 12"])
+    # Clé normalisée, identique en français et en arabe : « 12 », « 12-bis » (migration 009).
+    article_cle: str | None = Field(default=None, examples=["12", "12-bis"])
     hierarchie: list[str] = Field(default_factory=list, examples=[["Titre II", "Chapitre 1"]])
     texte: str
     page_debut: int | None = Field(default=None, ge=1)
@@ -138,6 +141,7 @@ class Relation(BaseModel):
     cible_id: str | None = Field(default=None, pattern=ID_DOCUMENT)
     cible_libelle: str | None = None
     precision: str | None = Field(default=None, examples=["art. 49"])
+    date_effet: date | None = None  # modifie, abroge, remplace (migration 009)
 
 
 class RelationsDocument(BaseModel):

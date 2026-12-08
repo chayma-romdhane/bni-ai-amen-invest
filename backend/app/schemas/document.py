@@ -39,4 +39,5 @@ class Passage(BaseModel):
     ordre: int
     page: int | None = None
     article: str | None = None                # ex. "Article 12"
+    article_cle: str | None = None            # ex. "12", "12-bis" (migration 009)
     texte: str

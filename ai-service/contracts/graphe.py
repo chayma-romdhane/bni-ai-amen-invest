@@ -129,6 +129,12 @@ class Arete(BaseModel):
     date_effet: Date | None = None
     validee: bool = True
 
+    @model_validator(mode="after")
+    def _portee(self) -> "Arete":
+        if self.portee is not None and self.type != "abroge":
+            raise ValueError("la portée ne concerne que « abroge » (comme la table relations)")
+        return self
+
 
 _CHIFFRES_ARABES = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 _SUFFIXES = {"bis": "bis", "ter": "ter", "quater": "quater", "مكرر": "bis",

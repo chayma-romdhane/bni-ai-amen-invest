@@ -44,9 +44,9 @@ Suit le CDC §5.5 : empreinte et doublons, référence, classement, articles tou
 - `document_id`, `origine` (`depot` ou `veille`), `detecte_le`, `etat` (`detecte`, `en_analyse`, `pret_pour_validation`, `echec`), `sha256`, `source_url`
 - `reference` : titre, type, numéro, date, autorité, domaine, langue (valeurs des référentiels de l'API)
 - `doublon` : texte doublon, exact ou non, similarité
-- `classement` : `nouveau_texte`, `nouvelle_version`, `texte_modificatif`, `texte_abrogatif`, avec `texte_rattache_id` et `date_effet`
+- `classement` (vide tant que l'analyse n'est pas terminée, obligatoire à l'état `pret_pour_validation`) : `nouveau_texte`, `nouvelle_version`, `texte_modificatif`, `texte_abrogatif`, avec `texte_rattache_id` et `date_effet`
 - `articles_touches` : par article, `changement`, `ancien_texte`, `nouveau_texte`, `diff`, `statut_propose` (le nouveau statut à écrire dans le graphe), `date_effet`, `confiance`
-- `relations_proposees` : les relations que la validation ajoutera au graphe
+- `relations_proposees` : les relations que la validation ajoutera au graphe (la `portee` ne concerne que `abroge`, comme la table `relations`)
 - `resume` : résumé des changements présenté au comité ; `erreur` si l'ingestion a échoué
 
 Cohérences vérifiées par le modèle : un classement autre que `nouveau_texte` exige `texte_rattache_id` ; un `texte_modificatif` liste ses articles touchés ; un `echec` précise l'erreur ; un document n'est pas son propre doublon.
@@ -74,7 +74,7 @@ Séquence :
 
 ## 3. Décisions
 
-Choix discutés et validés entre Yosri et Yassmine. **Yosri écrit les migrations et les changements de schéma correspondants** (`relations.date_effet`, `passages.article_cle`, valeur `refuse`, table `documents_en_attente`) ; Yassmine les relit dans la PR et alimente ensuite ces champs depuis l'extraction et l'ingestion.
+Choix discutés et validés entre Yosri et Yassmine. **Mis en œuvre par la migration `009_graphe_et_documents_en_attente`** (testée sur PostgreSQL 16 : montée, descente, remontée). **Yosri écrit les migrations et les changements de schéma correspondants** (`relations.date_effet`, `passages.article_cle`, valeur `refuse`, table `documents_en_attente`) ; Yassmine les relit dans la PR et alimente ensuite ces champs depuis l'extraction et l'ingestion.
 
 1. **Libellés d'articles : clé normalisée.** Le libellé reste pour l'affichage (« Article 12 »). Le graphe, le diff et la recherche comparent une clé : « Article 12 » et « الفصل 12 » donnent `12` ; « 12 bis » et « 12 مكرر » donnent `12-bis` ; idem `ter`, `quater`. Même clé en français et en arabe, pour que la relation de traduction rapproche les articles. Fonctions de référence : `cle_article` et `cles_articles` dans `contracts/graphe.py`. Limite : les intervalles (« 12 à 14 ») ne sont pas développés. Colonne à prévoir : `passages.article_cle`.
 2. **Date d'effet d'une relation : colonne `date_effet` (DATE, optionnelle) sur `relations`**, copiée sur l'arête Neo4j à la synchronisation (carte 2.3). Repli si inconnue : date du texte modificatif ; sinon vide (version sans borne).

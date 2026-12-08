@@ -1,4 +1,5 @@
 """Relations entre textes (table `relations`, migration 005). À placer à côté de document.py."""
+from datetime import date
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -45,4 +46,5 @@ class Relation(BaseModel):
     origine: Origine
     extrait: str | None = None
     pages: str | None = None
+    date_effet: date | None = Field(None, description="Date d'effet (modifie, abroge, remplace)")
     validee: bool = False
