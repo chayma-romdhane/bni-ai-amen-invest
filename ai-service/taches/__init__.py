@@ -1,0 +1,1 @@
+"""Tâches de fond exécutées par le worker Celery (ingestion, indexation, veille)."""
