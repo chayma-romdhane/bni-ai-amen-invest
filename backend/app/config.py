@@ -17,5 +17,8 @@ class Settings(BaseSettings):
     minio_secret_key: str = ""
     minio_bucket: str = "documents"
 
+    redis_url: str = "redis://localhost:6379/0"
+    opensearch_url: str = "http://localhost:9200"
+
 
 settings = Settings()

@@ -1,5 +1,9 @@
 """Vérifie que chaque service de la stack répond. Sert de test d'environnement."""
+import json
+import urllib.request
+
 import psycopg
+import redis
 from minio import Minio
 from neo4j import GraphDatabase
 
@@ -31,9 +35,34 @@ def check_minio() -> str:
     return "ok (bucket présent)"
 
 
+def check_redis() -> str:
+    client = redis.Redis.from_url(s.redis_url, socket_connect_timeout=3, socket_timeout=3)
+    try:
+        client.ping()
+    finally:
+        client.close()
+    return "ok"
+
+
+def check_opensearch() -> str:
+    url = f"{s.opensearch_url.rstrip('/')}/_cluster/health"
+    with urllib.request.urlopen(url, timeout=3) as resp:
+        etat = json.load(resp)["status"]
+    if etat == "red":
+        raise RuntimeError("cluster en état red")
+    return f"ok (cluster {etat})"
+
+
 def check_all() -> dict:
     results = {}
-    for name, fn in (("postgres", check_postgres), ("neo4j", check_neo4j), ("minio", check_minio)):
+    checks = (
+        ("postgres", check_postgres),
+        ("neo4j", check_neo4j),
+        ("minio", check_minio),
+        ("redis", check_redis),
+        ("opensearch", check_opensearch),
+    )
+    for name, fn in checks:
         try:
             results[name] = fn()
         except Exception as exc:  # noqa: BLE001 - on veut afficher le message, quel qu'il soit
