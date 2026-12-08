@@ -17,7 +17,7 @@ import hashlib
 import re
 import sys
 import time
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 from urllib import robotparser
 from urllib.parse import unquote, urljoin, urlparse
@@ -331,7 +331,8 @@ def main() -> None:
     else:
         contenu = telecharger()
         DOSSIER_BRUT.mkdir(parents=True, exist_ok=True)
-        brut = DOSSIER_BRUT / f"cmf_textes_reference_{date.today().isoformat()}.html"
+        jour = datetime.now().astimezone().date().isoformat()
+        brut = DOSSIER_BRUT / f"cmf_textes_reference_{jour}.html"
         brut.write_bytes(contenu)
         print(f"    HTML brut enregistré : {brut}")
 
