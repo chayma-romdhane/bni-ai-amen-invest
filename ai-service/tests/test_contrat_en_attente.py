@@ -27,6 +27,22 @@ def test_exemple_valide_et_serialisable():
     assert DocumentEnAttente.model_validate_json(d.model_dump_json()) == d
 
 
+def test_document_detecte_peut_ne_pas_etre_classe():
+    d = doc(etat="detecte", classement=None)
+    assert d.classement is None
+
+
+def test_pret_pour_validation_exige_un_classement():
+    with pytest.raises(ValidationError):
+        doc(etat="pret_pour_validation", classement=None)
+
+
+def test_portee_seulement_pour_abroge():
+    with pytest.raises(ValidationError):
+        RelationProposee(type="modifie", cible_id="D0001", portee="partielle")
+    assert RelationProposee(type="abroge", cible_id="D0001", portee="totale").portee == "totale"
+
+
 def test_nouveau_texte_sans_rattachement():
     assert doc().texte_rattache_id is None
 

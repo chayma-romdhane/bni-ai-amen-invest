@@ -150,6 +150,11 @@ def test_bis_distinct_de_larticle_de_base():
     assert g.statut_article("D0001", "الفصل 12").statut == "en_vigueur"
 
 
+def test_portee_seulement_pour_abroge():
+    with pytest.raises(ValidationError):
+        Arete(source_id="D0099", cible_id="D0001", type="modifie", portee="partielle")
+
+
 def test_version_periode_incoherente():
     with pytest.raises(ValidationError):
         VersionArticle(version=1, statut="modifie", date_debut_effet=date(2026, 1, 1),
