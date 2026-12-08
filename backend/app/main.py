@@ -40,7 +40,7 @@ def liveness() -> dict:
 
 @app.get("/health/services")
 def services() -> dict:
-    """État de PostgreSQL, Neo4j et MinIO."""
+    """État de PostgreSQL, Neo4j, MinIO, Redis et OpenSearch."""
     results = health.check_all()
     all_ok = all(v.startswith("ok") for v in results.values())
     return {"status": "ok" if all_ok else "degraded", "services": results}

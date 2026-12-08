@@ -93,6 +93,8 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: documents
+      REDIS_URL: redis://redis:6379/0
+      OPENSEARCH_URL: http://opensearch:9200
     volumes:
       - ./backend/app:/code/app
     ports:
@@ -104,6 +106,10 @@ services:
         condition: service_healthy
       minio:
         condition: service_started
+      redis:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
 
 volumes:
   postgres_data:
