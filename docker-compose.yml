@@ -111,6 +111,15 @@ services:
       opensearch:
         condition: service_healthy
 
+  worker:
+    build: ./ai-service
+    command: celery -A taches.celery_app worker --loglevel=info --concurrency=2
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   neo4j_data:

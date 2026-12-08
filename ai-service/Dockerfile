@@ -1,5 +1,4 @@
-# Image de ai-service. Pas encore déclarée dans docker-compose.yml :
-# elle y sera ajoutée quand un traitement devra tourner en continu (phase 1 et suivantes).
+# Image de ai-service. Utilisée par le service « worker » de docker-compose.yml (Celery).
 FROM python:3.12-slim
 WORKDIR /code
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
@@ -10,4 +9,5 @@ COPY retrieval ./retrieval
 COPY graph ./graph
 COPY agents ./agents
 COPY contracts ./contracts
+COPY taches ./taches
 CMD ["python", "-c", "print('ai-service : aucun traitement par défaut, lancer un module avec python -m')"]
