@@ -14,12 +14,36 @@ jobs:
       - run: cd backend && python -m pytest
   ai-service:
     runs-on: ubuntu-latest
+    services:
+      # Base jetable pour les tests du journal d'audit (mot de passe propre à la CI, pas un secret).
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: bni
+          POSTGRES_PASSWORD: bni_ci
+          POSTGRES_DB: bni
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U bni -d bni"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: bni
+      POSTGRES_PASSWORD: bni_ci
+      POSTGRES_DB: bni
+      PGPASSWORD: bni_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r ai-service/requirements-dev.txt
+      - run: pip install -r ai-service/requirements-dev.txt alembic sqlalchemy python-dotenv
+      - run: psql -h localhost -U bni -d bni -f db/init/01_extensions.sql
+      - run: cd backend && alembic upgrade head
       - run: cd ai-service && ruff check .
       - run: cd ai-service && python -m pytest
   compose:
