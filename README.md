@@ -20,31 +20,76 @@ backend/          API FastAPI (auth, documents, questions)
   app/schemas/    schémas Pydantic
   tests/
 ai-service/       ingestion, embeddings, recherche hybride, graphe Neo4j, agents LangGraph
-  ingestion/  retrieval/  graph/  agents/  tests/
+  ingestion/  retrieval/  graph/  agents/  contracts/  tests/
 frontend/         interface React (Vite + TypeScript + Tailwind)
 db/init/          extensions PostgreSQL créées à l'initialisation du volume
 db/migrations/    migrations Alembic du schéma
 data/             fichiers locaux, ignoré par Git (les originaux vont dans le stockage objet)
 eval/             jeu de test et scripts de mesure
-docs/             cahier des charges, système de design, décisions, rapports
+docs/             cahier des charges, contrats d'interface, système de design, décisions, rapports
+scripts/          scripts utilitaires (classement du corpus…)
 ```
 
 ## Prérequis
 
-- Docker Desktop (lancé avant toute commande `docker compose`)
-- Python 3.12
-- Node.js 20 et npm (l'interface tourne hors Docker)
+- **Docker Desktop** avec WSL 2, lancé avant toute commande `docker compose`
+  (icône de la baleine : « Engine running »).
+- **Python 3.12** et un environnement virtuel.
+- **Node.js 20** et npm (l'interface tourne hors Docker).
+- **Environ 2 Go de RAM libres pour la pile** (voir « Mémoire » plus bas).
+
+> **Important (Windows) : ne pas cloner le dépôt dans un dossier OneDrive.** La synchronisation verrouille
+> les dossiers : `git checkout` échoue (« Deletion of directory … failed ») et Docker devient lent.
+> Cloner par exemple dans `C:\dev\` ou sur un Bureau non synchronisé.
 
 ## Démarrage
 
-```powershell
-Copy-Item .env.example .env      # puis changer les mots de passe dans .env
-docker compose up -d --build     # PostgreSQL + pgvector, Neo4j, stockage objet S3, API
-cd frontend; npm install; npm run dev
+Commandes pour l'invite de commandes Windows (`cmd`), à lancer à la racine du dépôt.
+
+**1. Configuration**
+
+```cmd
+copy .env.example .env
+notepad .env
 ```
 
-Le premier démarrage prend plus de 10 minutes (téléchargement des images ; Neo4j met environ 5 minutes à
-devenir sain).
+Remplacer les trois mots de passe `changez_moi_...` (au moins 8 caractères, sans espace ni `#`).
+
+**2. Lancer la pile**
+
+```cmd
+docker compose up -d --build
+docker compose ps
+```
+
+Services lancés : PostgreSQL + pgvector, Neo4j, OpenSearch, Redis, stockage objet S3 et l'API.
+Le premier démarrage prend plus de 10 minutes (téléchargement d'environ 3 Go d'images). Attendre que
+`postgres`, `neo4j`, `opensearch` et `redis` soient `(healthy)`.
+
+**3. Appliquer les migrations** (à faire sur chaque machine : chacune a sa propre base)
+
+```cmd
+pip install alembic sqlalchemy "psycopg[binary]" python-dotenv
+cd backend
+alembic upgrade head
+cd ..
+```
+
+Vérification : `docker compose exec postgres psql -U bni -d bni -c "\dt"` liste les tables
+(`documents`, `passages`, `relations`, `documents_en_attente`…).
+
+**4. Vérifier l'état des services**
+
+Ouvrir http://localhost:8000/health/services : `"status": "ok"` et les cinq services (postgres, neo4j,
+minio, redis, opensearch) à `ok`.
+
+**5. Interface**
+
+```cmd
+cd frontend
+npm install
+npm run dev
+```
 
 | Service | Adresse |
 |---|---|
@@ -52,19 +97,63 @@ devenir sain).
 | API (documentation) | http://localhost:8000/docs |
 | État des services | http://localhost:8000/health/services |
 | Neo4j | http://localhost:7474 |
+| OpenSearch | http://localhost:9200 |
 | Console du stockage objet (pgsty/silo, API S3) | http://localhost:9001 |
+| Redis | `localhost:6379` |
+
+Commandes utiles : `docker compose down` (arrêt, données conservées), `docker compose logs -f backend`,
+`docker stats --no-stream` (mémoire par conteneur). `docker compose down -v` **supprime toutes les
+données**.
+
+## Mémoire
+
+Mesure de la pile complète au repos (base vide), le 8 décembre 2026 :
+
+| Service | RAM |
+|---|---|
+| OpenSearch (heap 512 Mo) | 0,90 Go |
+| Neo4j (heap 512 Mo + page cache 256 Mo) | 0,82 Go |
+| API | 0,11 Go |
+| Stockage objet | 0,07 Go |
+| PostgreSQL | 0,04 Go |
+| Redis | < 0,01 Go |
+| **Total** | **≈ 1,9 Go** |
+
+À remesurer en phase 3 avec BGE-M3 et le reranker (environ 3 Go de plus).
+
+## Dépannage
+
+| Symptôme | Cause et solution |
+|---|---|
+| `ports are not available … 5432` | Un PostgreSQL est installé sous Windows. Trouver le service (`sc query type= service state= all \| findstr /i postgres`), puis, en administrateur : `net stop postgresql-x64-XX` et `sc config postgresql-x64-XX start= demand`. |
+| Autre port déjà pris (7474, 9200…) | `netstat -ano \| findstr :<port>` donne le PID du programme ; `tasklist /fi "pid eq <PID>"` donne son nom. |
+| `Deletion of directory … failed` pendant `git checkout` | Dépôt dans OneDrive : le recloner hors de OneDrive (voir Prérequis). |
+| `docker compose config -q` : `mapping key … already defined` | Erreur d'indentation dans `docker-compose.yml` : espaces uniquement, jamais de tabulation. |
+| Neo4j reste `starting` | Normal au premier lancement (jusqu'à 5 minutes). Sinon : `docker compose logs neo4j`. |
+| `/health/services` renvoie `degraded` | Le message `ERREUR : …` indique le service en cause ; vérifier `docker compose ps`. |
 
 ## Tests
 
-```powershell
-cd backend; python -m pytest; ruff check .
-cd ai-service; python -m pytest; ruff check .
+```cmd
+pip install -r backend\requirements-dev.txt -r ai-service\requirements-dev.txt
+cd backend
+ruff check .
+python -m pytest
+cd ..\ai-service
+ruff check .
+python -m pytest
+cd ..
 ```
 
-## Branches
+La CI GitHub Actions lance les mêmes vérifications à chaque push et pull request, plus
+`docker compose config -q`.
 
-- `main` : protégée, toujours fonctionnelle, modifiée uniquement par pull request relue.
-- `dev` : intégration.
-- `feature/<carte-trello>` : une branche par carte, par exemple `feature/P1-1-stockage-objet`.
+## Branches et pull requests
+
+- `main` : toujours fonctionnelle, modifiée uniquement par pull request relue, CI verte.
+- Une branche par carte Trello, créée depuis `main` à jour : `p1-1-...`, `feat/...`.
+- Chaque pull request est relue par l'autre membre du binôme, puis fusionnée en « Squash and merge ».
+- Les fichiers communs (`docs/contrats*.md`, `ai-service/contracts/`, migrations, `docker-compose.yml`)
+  sont relus par les deux.
 
 Ne jamais committer `.env`, une clé d'API ni un document (les PDF sont ignorés par Git).
