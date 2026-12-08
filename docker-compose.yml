@@ -21,8 +21,11 @@ services:
   neo4j:
     image: neo4j:5-community
     environment:
-      # Seule variable NEO4J_* autorisée : toute autre est lue comme un réglage Neo4j et fait échouer le démarrage.
+      # Hormis les réglages mémoire ci-dessous, aucune autre variable NEO4J_* : elle serait lue comme un réglage Neo4j.
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
     volumes:
       - neo4j_data:/data
     ports:
