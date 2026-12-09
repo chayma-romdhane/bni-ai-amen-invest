@@ -57,6 +57,28 @@ Les e-mails d'activation ou de refus et les notifications du comité sont envoy�
 `SMTP_HOST`, les e-mails sont seulement écrits dans les logs ; en développement, le profil Docker `mail`
 (Mailpit) les affiche sur http://localhost:8025.
 
+### Réponses d'erreur de l'authentification [carte 1.2]
+
+Format unique `{code, message, details}` (voir `docs/contrats.md`). Un jeton se transmet en
+`Authorization: Bearer <jeton>`.
+
+| Route | Statut | `code` | Cas |
+|---|---|---|---|
+| `POST /auth/inscription/employe` | 403 | `matricule_non_reconnu` | R1 : matricule absent de la liste |
+| | 409 | `compte_existant` | R2 : matricule déjà associé (`details.redirection` = `connexion`) |
+| | 409 | `email_deja_utilise` | adresse déjà prise (comparée en minuscules) |
+| | 422 | (format FastAPI) | donnée invalide : e-mail, mot de passe de 8 à 128 caractères, prénom et nom d'au moins 2 caractères |
+| `POST /auth/connexion` | 401 | `identifiants_incorrects` | e-mail inconnu **ou** mot de passe faux (même réponse) |
+| | 403 | `compte_en_attente` | R5 : expert pas encore accepté (révélé seulement avec le bon mot de passe) |
+| | 403 | `compte_inactif` | compte désactivé |
+| `GET /auth/moi` et routes protégées | 401 | `non_authentifie` | pas de jeton |
+| | 401 | `jeton_invalide` | jeton illisible, mal signé, ou compte supprimé ou désactivé depuis |
+| | 401 | `jeton_expire` | jeton de plus de 8 h |
+
+L'inscription d'un employé renvoie `201` et l'utilisateur créé, sans jeton : l'interface appelle ensuite
+`POST /auth/connexion`. Le journal d'audit reçoit `compte.cree` (à l'inscription) et `connexion.reussie`,
+jamais le mot de passe.
+
 ## 2. Tables de la plateforme (migrations 010 et suivantes)
 
 Aucune table n'est créée hors migration (règle de `contrats.md`). `journal_audit` : migration 010 (carte

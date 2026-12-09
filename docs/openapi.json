@@ -5,6 +5,164 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/auth/inscription/employe": {
+      "post": {
+        "tags": [
+          "authentification"
+        ],
+        "summary": "Créer le compte d'un employé (matricule de la liste autorisée)",
+        "operationId": "inscrire_employe_api_v1_auth_inscription_employe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InscriptionEmploye"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurCourant"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Matricule non reconnu (R1)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Compte existant (R2) ou e-mail déjà utilisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/connexion": {
+      "post": {
+        "tags": [
+          "authentification"
+        ],
+        "summary": "Se connecter",
+        "operationId": "se_connecter_api_v1_auth_connexion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeConnexion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseConnexion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identifiants incorrects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Compte en attente de validation ou inactif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/moi": {
+      "get": {
+        "tags": [
+          "authentification"
+        ],
+        "summary": "Utilisateur connecté",
+        "operationId": "lire_moi_api_v1_auth_moi_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurCourant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/referentiels": {
       "get": {
         "tags": [
@@ -780,7 +938,7 @@
     "/health/services": {
       "get": {
         "summary": "Services",
-        "description": "État de PostgreSQL, Neo4j et MinIO.",
+        "description": "État de PostgreSQL, Neo4j, MinIO, Redis et OpenSearch.",
         "operationId": "services_health_services_get",
         "responses": {
           "200": {
@@ -864,6 +1022,28 @@
         ],
         "title": "Citation"
       },
+      "DemandeConnexion": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Email"
+          },
+          "mot_de_passe": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Mot De Passe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "mot_de_passe"
+        ],
+        "title": "DemandeConnexion"
+      },
       "DocumentDetail": {
         "properties": {
           "id": {
@@ -909,6 +1089,16 @@
           },
           "domaine": {
             "$ref": "#/components/schemas/Domaine"
+          },
+          "type_corpus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeCorpus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "langue": {
             "$ref": "#/components/schemas/Langue"
@@ -1097,6 +1287,16 @@
               }
             ]
           },
+          "type_corpus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeCorpus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "langue": {
             "anyOf": [
               {
@@ -1199,6 +1399,16 @@
           },
           "domaine": {
             "$ref": "#/components/schemas/Domaine"
+          },
+          "type_corpus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeCorpus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "langue": {
             "$ref": "#/components/schemas/Langue"
@@ -1360,6 +1570,20 @@
               }
             ]
           },
+          "type_corpus": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TypeCorpus"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Corpus"
+          },
           "langue": {
             "anyOf": [
               {
@@ -1396,6 +1620,52 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InscriptionEmploye": {
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Matricule",
+            "examples": [
+              "TEST-E001"
+            ]
+          },
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Nom"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email",
+            "description": "Enregistré en minuscules, sans espace autour"
+          },
+          "mot_de_passe": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Mot De Passe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matricule",
+          "prenom",
+          "nom",
+          "email",
+          "mot_de_passe"
+        ],
+        "title": "InscriptionEmploye"
       },
       "JobStatut": {
         "properties": {
@@ -1570,6 +1840,21 @@
             "title": "Article",
             "examples": [
               "Article 12"
+            ]
+          },
+          "article_cle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Cle",
+            "examples": [
+              "12",
+              "12-bis"
             ]
           },
           "hierarchie": {
@@ -1870,6 +2155,18 @@
             "examples": [
               "art. 49"
             ]
+          },
+          "date_effet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Effet"
           }
         },
         "type": "object",
@@ -1903,6 +2200,35 @@
         ],
         "title": "RelationsDocument"
       },
+      "ReponseConnexion": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Durée de validité du jeton, en secondes"
+          },
+          "utilisateur": {
+            "$ref": "#/components/schemas/UtilisateurCourant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "utilisateur"
+        ],
+        "title": "ReponseConnexion"
+      },
       "ResultatRecherche": {
         "properties": {
           "passage": {
@@ -1932,6 +2258,33 @@
         ],
         "title": "ResultatRecherche"
       },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "collaborateur",
+          "expert",
+          "comite_risques"
+        ],
+        "title": "Role",
+        "description": "Les 3 profils du cahier des charges (§8.2)."
+      },
+      "Specialite": {
+        "type": "string",
+        "enum": [
+          "juridique",
+          "fiscale"
+        ],
+        "title": "Specialite"
+      },
+      "StatutCompte": {
+        "type": "string",
+        "enum": [
+          "actif",
+          "en_attente",
+          "inactif"
+        ],
+        "title": "StatutCompte"
+      },
       "StatutJuridique": {
         "type": "string",
         "enum": [
@@ -1946,9 +2299,19 @@
         "type": "string",
         "enum": [
           "en_attente",
-          "publie"
+          "publie",
+          "refuse"
         ],
         "title": "StatutPublication"
+      },
+      "TypeCorpus": {
+        "type": "string",
+        "enum": [
+          "juridique",
+          "fiscal",
+          "fiscal et juridique"
+        ],
+        "title": "TypeCorpus"
       },
       "TypeDocument": {
         "type": "string",
@@ -2013,6 +2376,64 @@
         ],
         "title": "UploadReponse"
       },
+      "UtilisateurCourant": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "specialite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Specialite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matricule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricule"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutCompte",
+            "default": "actif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "prenom",
+          "nom",
+          "role"
+        ],
+        "title": "UtilisateurCourant",
+        "description": "L'utilisateur connecté, tel que le voient les services (extrait du jeton)."
+      },
       "ValeurReferentiel": {
         "properties": {
           "valeur": {
@@ -2070,6 +2491,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Jeton obtenu avec POST /api/v1/auth/connexion",
+        "scheme": "bearer"
       }
     }
   }
