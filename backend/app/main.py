@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import health, storage
 from .errors import installer_gestion_erreurs
-from .routers import documents, jobs, recherche, referentiels
+from .routers import auth, documents, jobs, recherche, referentiels
 
 
 @asynccontextmanager
@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="BNI-AI API", version="0.1.0", lifespan=lifespan)
 installer_gestion_erreurs(app)
-for module in (referentiels, documents, jobs, recherche):
+for module in (auth, referentiels, documents, jobs, recherche):
     app.include_router(module.router, prefix="/api/v1")
 
 # Autorise l'interface React (Vite, frontend/) à appeler l'API en développement.

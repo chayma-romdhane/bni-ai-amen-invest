@@ -1,0 +1,1 @@
+"""Comptes, inscription, connexion (carte 1.2). Types partagés : ai-service/contracts/plateforme.py."""
