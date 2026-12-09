@@ -19,6 +19,11 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://localhost:6379/0"
     opensearch_url: str = "http://localhost:9200"
+    jwt_secret: str = ""
+    jwt_duree_heures: int = 8
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    smtp_from: str = "noreply@bni-ai.local"
 
 
 settings = Settings()

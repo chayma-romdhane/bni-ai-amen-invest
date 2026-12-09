@@ -40,15 +40,39 @@ Routes prévues (livrées par la carte 1.2, préfixe `/api/v1`) : `POST /auth/in
 `POST /auth/inscription/expert`, `POST /auth/connexion`, `GET /auth/moi`,
 `GET /comptes-experts` (comité), `POST /comptes-experts/{id}/accepter|refuser` (comité).
 
-## 2. Tables de la plateforme (migrations 009 et suivantes)
+### Droits par route [Décision, carte 1.2]
 
-Aucune table n'est créée hors migration (règle de `contrats.md`).
+| Accès | Routes |
+|---|---|
+| Public | `/health*`, `POST /auth/inscription/employe`, `POST /auth/inscription/expert`, `POST /auth/connexion` |
+| Tout compte actif connecté (collaborateur, expert, comité) | `GET /auth/moi`, `GET /referentiels`, `POST /recherche`, `POST /questions`, `GET /jobs/{id}`, lecture des documents (`GET /documents`, `/documents/{id}`, `/passages`, `/relations`, `/fichier`) |
+| Comité seulement | `POST /documents` (dépôt), `PATCH /documents/{id}`, `POST /documents/{id}/publication`, `GET /comptes-experts`, `POST /comptes-experts/{id}/accepter` et `/refuser` |
+
+Règle 4 de `CLAUDE.md` : un collaborateur ou un expert ne voit que les documents `publie` (le serveur
+force le filtre) ; seul le comité voit aussi les documents `en_attente`. Les routes propres à l'expert
+(file de réponses à corriger) arrivent avec la carte 4.2. Le contrôle est une dépendance FastAPI, y
+compris pour le WebSocket des questions.
+
+Les e-mails d'activation ou de refus et les notifications du comité sont envoyés par le backend. Sans
+`SMTP_HOST`, les e-mails sont seulement écrits dans les logs ; en développement, le profil Docker `mail`
+(Mailpit) les affiche sur http://localhost:8025.
+
+## 2. Tables de la plateforme (migrations 010 et suivantes)
+
+Aucune table n'est créée hors migration (règle de `contrats.md`). `journal_audit` : migration 010 (carte
+1.3). `matricules_autorises`, `utilisateurs` et `notifications` : migration 011 (carte 1.2).
 
 - `matricules_autorises` : `matricule` (PK), `comite` (booléen). Importée depuis les 2 listes
   fournies par Amen Invest [CDC §8.2] ; le comité figure aussi dans la liste des employés.
-- `utilisateurs` : `id`, `email` (unique), `mot_de_passe_hash`, `prenom`, `nom`, `role`,
-  `specialite` (nulle sauf expert), `matricule` (unique, nul pour un expert, FK vers
-  `matricules_autorises`), `statut`, `cree_le`.
+- `utilisateurs` : `id` (UUID), `email` (unique, en minuscules), `mot_de_passe_hash`, `prenom`, `nom`,
+  `role`, `specialite` (nulle sauf expert), `matricule` (unique, nul pour un expert, FK vers
+  `matricules_autorises`), `statut`, `cree_le`. Les contraintes de la base reprennent celles de
+  `UtilisateurCourant` : un expert a une spécialité et pas de matricule, un employé l'inverse, et seul un
+  expert peut être `en_attente`.
+- `notifications` : `id`, `destinataire_id` (FK vers `utilisateurs`, supprimée avec le compte), `type`
+  (`domaine.verbe` comme les actions d'audit, ex. `compte_expert.demande`), `message`, `objet_type`,
+  `objet_id`, `lue`, `cree_le`. Une demande de compte expert crée une ligne par membre actif du comité ;
+  le workflow de validation (carte 4.2) réutilise la même table.
 - `journal_audit` : voir §3.
 - `demandes_validation` : un enregistrement par `DemandeValidation` (§4).
 - `reponses` : `id`, `question`, `langue`, `utilisateur_id`, `texte`, `score` (0 à 1),
@@ -146,9 +170,12 @@ l'appelant. Test de conformité : `ai-service/tests/test_contrats_plateforme.py`
    Si Yassmine n'en a besoin que pour les documents, on garde la même signature.
 3. **Jeton** : HS256, 8 h, sans rafraîchissement, jeton WebSocket dans l'URL (apparaît dans les
    journaux d'accès : à masquer côté serveur).
-4. **Emplacement du dossier des contrats** : `contrats.md` parle de `ai-service/contracts/`, la
-   carte 1.1 de `contracts/` à la racine. Le backend ne peut pas importer `ai-service/contracts/` tel
-   quel : à régler en 1.1 (paquet installable ou dossier racine).
+4. **Emplacement du dossier des contrats** : **réglé (carte 1.2)**. Les contrats restent dans
+   `ai-service/contracts/` (source unique). Le backend les utilise, ainsi que le journal d'audit
+   (`ai-service/plateforme/`), sans les copier à la main : `docker-compose.yml` déclare deux contextes de
+   build nommés (`additional_contexts`) que `backend/Dockerfile` copie dans `/code/contracts` et
+   `/code/plateforme`, et `backend/pyproject.toml` ajoute `../ai-service` au `pythonpath` des tests.
+   La logique des comptes vit dans `backend/app/` ; seuls les types et `AuditPostgres` sont partagés.
 5. **Statuts d'objets de l'interface** (`refuse` pour un compte, `en_attente_comite` d'une demande
    d'expertise) à aligner sur les états ci-dessus lors du branchement de l'interface.
 
