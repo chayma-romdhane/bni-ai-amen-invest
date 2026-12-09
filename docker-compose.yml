@@ -79,7 +79,13 @@ services:
       retries: 10
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      # Contrats d'interface et journal d'audit partagés avec ai-service (une seule source de vérité) :
+      # copiés dans l'image sous /code/contracts et /code/plateforme (voir backend/Dockerfile).
+      additional_contexts:
+        contracts: ./ai-service/contracts
+        plateforme: ./ai-service/plateforme
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -95,6 +101,10 @@ services:
       MINIO_BUCKET: documents
       REDIS_URL: redis://redis:6379/0
       OPENSEARCH_URL: http://opensearch:9200
+      JWT_SECRET: ${JWT_SECRET}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-noreply@bni-ai.local}
     volumes:
       - ./backend/app:/code/app
     ports:
@@ -110,7 +120,12 @@ services:
         condition: service_healthy
       opensearch:
         condition: service_healthy
-
+  mailpit:
+    image: axllent/mailpit:v1.29.6
+    profiles: ["mail"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
   worker:
     build: ./ai-service
     command: celery -A taches.celery_app worker --loglevel=info --concurrency=2

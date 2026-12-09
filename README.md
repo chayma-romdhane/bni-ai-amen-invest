@@ -53,7 +53,9 @@ copy .env.example .env
 notepad .env
 ```
 
-Remplacer les trois mots de passe `changez_moi_...` (au moins 8 caractères, sans espace ni `#`).
+Remplacer les trois mots de passe `changez_moi_...` (au moins 8 caractères, sans espace ni `#`) et le secret
+`JWT_SECRET` (au moins 32 caractères). Un `.env` déjà créé doit recevoir la ligne `JWT_SECRET` de
+`.env.example`.
 
 **2. Lancer la pile**
 
@@ -75,8 +77,8 @@ alembic upgrade head
 cd ..
 ```
 
-Vérification : `docker compose exec postgres psql -U bni -d bni -c "\dt"` liste les tables
-(`documents`, `passages`, `relations`, `documents_en_attente`…).
+Vérification : (`documents`, `passages`, `relations`, `documents_en_attente`, `journal_audit`, `utilisateurs`…).
+Si `alembic` n'est « pas reconnu » (Python du Microsoft Store), utiliser `python -m alembic upgrade head`.
 
 **4. Vérifier l'état des services**
 
@@ -100,6 +102,14 @@ npm run dev
 | OpenSearch | http://localhost:9200 |
 | Console du stockage objet (pgsty/silo, API S3) | http://localhost:9001 |
 | Redis | `localhost:6379` |
+| Mailpit (boîte de réception des e-mails, optionnel) | http://localhost:8025 |
+
+Mailpit ne démarre qu'avec le profil `mail` (`docker compose --profile mail up -d`, après avoir mis
+`SMTP_HOST=mailpit` dans `.env`). Sans lui, les e-mails (activation ou refus d'un compte expert) sont
+seulement écrits dans les logs de l'API.
+
+Le backend embarque `ai-service/contracts` et `ai-service/plateforme` (contextes de build nommés dans
+`docker-compose.yml`) : après une modification de ces dossiers, relancer `docker compose up -d --build`.
 
 Commandes utiles : `docker compose down` (arrêt, données conservées), `docker compose logs -f backend`,
 `docker stats --no-stream` (mémoire par conteneur). `docker compose down -v` **supprime toutes les
@@ -131,6 +141,9 @@ Mesure de la pile complète au repos (base vide), le 8 décembre 2026 :
 | `docker compose config -q` : `mapping key … already defined` | Erreur d'indentation dans `docker-compose.yml` : espaces uniquement, jamais de tabulation. |
 | Neo4j reste `starting` | Normal au premier lancement (jusqu'à 5 minutes). Sinon : `docker compose logs neo4j`. |
 | `/health/services` renvoie `degraded` | Le message `ERREUR : …` indique le service en cause ; vérifier `docker compose ps`. |
+| `docker compose up --build` : `failed to resolve source metadata … lookup http.docker.internal … i/o timeout` | Le DNS interne de Docker Desktop ne répond pas. Quitter Docker Desktop, lancer `wsl --shutdown`, rouvrir Docker Desktop, puis tester `docker pull python:3.12-slim`. Sinon couper le VPN ou changer de réseau. |
+| `alembic` : `Le terme « alembic » n'est pas reconnu` | Le dossier des scripts Python n'est pas dans le PATH (Python du Microsoft Store) : utiliser `python -m alembic upgrade head`. |
+| `JWT_SECRET` vide (avertissement de `docker compose`) | `.env` créé avant la carte 1.2 : y ajouter la ligne `JWT_SECRET` de `.env.example`. |
 
 ## Tests
 
@@ -144,6 +157,9 @@ ruff check .
 python -m pytest
 cd ..
 ```
+Les tests des comptes (backend) et du journal d'audit (ai-service) ont besoin d'une base PostgreSQL migrée
+(`alembic upgrade head`, pile Docker lancée) : sans base joignable ils sont ignorés sur un poste de
+travail. Dans la CI, une base jetable est fournie et ces tests sont obligatoires.
 
 La CI GitHub Actions lance les mêmes vérifications à chaque push et pull request, plus
 `docker compose config -q`.
