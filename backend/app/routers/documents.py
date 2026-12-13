@@ -2,8 +2,10 @@ import hashlib
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, Path, Query, UploadFile
+from contracts.plateforme import Role, UtilisateurCourant
+from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
 
+from app.comptes.dependances import comite_requis, utilisateur_courant
 from app.errors import ErreurMetier
 from app.routers import demo
 from app.schemas.api import (
@@ -33,16 +35,31 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 DocId = Path(pattern=ID_DOCUMENT, description="Identifiant stable, ex. D0001")
 INTROUVABLE = {404: {"model": ErreurAPI, "description": "Document introuvable"}}
 
+# Lecture : tout compte actif. Écriture (dépôt, métadonnées, publication) : comité seulement.
+Lecteur = Annotated[UtilisateurCourant, Depends(utilisateur_courant)]
+Comite = Annotated[UtilisateurCourant, Depends(comite_requis)]
 
-def _doc_ou_404(doc_id: str) -> DocumentDetail:
+
+def _voit_les_en_attente(utilisateur: UtilisateurCourant) -> bool:
+    """Règle 4 de CLAUDE.md : seul le comité voit les documents pas encore validés."""
+    return utilisateur.role is Role.COMITE_RISQUES
+
+
+def _doc_ou_404(doc_id: str, utilisateur: UtilisateurCourant) -> DocumentDetail:
+    """Un document `en_attente` est « introuvable » pour qui n'est pas du comité : on ne révèle pas
+    qu'il existe."""
     doc = demo.trouver(doc_id)
-    if doc is None:
+    if doc is None or (
+        doc.statut_publication != StatutPublication.PUBLIE
+        and not _voit_les_en_attente(utilisateur)
+    ):
         raise ErreurMetier(404, "document_introuvable", f"Le document {doc_id} n'existe pas.")
     return doc
 
 
 @router.get("", response_model=Page[DocumentResume], summary="Lister les documents")
 def lister_documents(
+    utilisateur: Lecteur,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     q: str | None = Query(None, description="Recherche dans le titre et le numéro"),
@@ -55,6 +72,10 @@ def lister_documents(
     statut_publication: StatutPublication | None = None,
 ) -> Page[DocumentResume]:
     docs = list(demo.DOCUMENTS)
+    if not _voit_les_en_attente(utilisateur):
+        # Filtre imposé par le serveur : un `statut_publication=en_attente` demandé par un
+        # collaborateur ou un expert ne renvoie donc rien.
+        docs = [d for d in docs if d.statut_publication == StatutPublication.PUBLIE]
     if q:
         q_min = q.lower()
         docs = [d for d in docs if q_min in d.titre.lower() or q_min in (d.numero or "").lower()]
@@ -72,7 +93,9 @@ def lister_documents(
 @router.post("", response_model=UploadReponse, status_code=202,
              summary="Téléverser un document (traitement asynchrone)",
              responses={409: {"model": ErreurAPI, "description": "SHA-256 déjà connu"}})
-async def televerser_document(file: Annotated[UploadFile, File()]) -> UploadReponse:
+async def televerser_document(
+    file: Annotated[UploadFile, File()], utilisateur: Comite
+) -> UploadReponse:
     sha = hashlib.sha256()
     while bloc := await file.read(1024 * 1024):
         sha.update(bloc)
@@ -83,14 +106,16 @@ async def televerser_document(file: Annotated[UploadFile, File()]) -> UploadRepo
 
 @router.get("/{doc_id}", response_model=DocumentDetail, responses=INTROUVABLE,
             summary="Détail d'un document")
-def lire_document(doc_id: str = DocId) -> DocumentDetail:
-    return _doc_ou_404(doc_id)
+def lire_document(utilisateur: Lecteur, doc_id: str = DocId) -> DocumentDetail:
+    return _doc_ou_404(doc_id, utilisateur)
 
 
 @router.patch("/{doc_id}", response_model=DocumentDetail, responses=INTROUVABLE,
               summary="Corriger les métadonnées")
-def modifier_document(modif: DocumentModification, doc_id: str = DocId) -> DocumentDetail:
-    doc = _doc_ou_404(doc_id)
+def modifier_document(
+    modif: DocumentModification, utilisateur: Comite, doc_id: str = DocId
+) -> DocumentDetail:
+    doc = _doc_ou_404(doc_id, utilisateur)
     return doc.model_copy(update=modif.model_dump(exclude_unset=True))
 
 
@@ -98,8 +123,8 @@ def modifier_document(modif: DocumentModification, doc_id: str = DocId) -> Docum
              responses={**INTROUVABLE,
                         409: {"model": ErreurAPI, "description": "Déjà publié"}},
              summary="Publier un document en attente")
-def publier_document(doc_id: str = DocId) -> DocumentDetail:
-    doc = _doc_ou_404(doc_id)
+def publier_document(utilisateur: Comite, doc_id: str = DocId) -> DocumentDetail:
+    doc = _doc_ou_404(doc_id, utilisateur)
     if doc.statut_publication == StatutPublication.PUBLIE:
         raise ErreurMetier(409, "deja_publie", f"Le document {doc_id} est déjà publié.")
     return doc.model_copy(update={"statut_publication": StatutPublication.PUBLIE})
@@ -107,16 +132,16 @@ def publier_document(doc_id: str = DocId) -> DocumentDetail:
 
 @router.get("/{doc_id}/fichier", response_model=FichierOriginal, responses=INTROUVABLE,
             summary="URL temporaire vers le fichier original (MinIO)")
-def lire_fichier(doc_id: str = DocId) -> FichierOriginal:
-    _doc_ou_404(doc_id)
+def lire_fichier(utilisateur: Lecteur, doc_id: str = DocId) -> FichierOriginal:
+    _doc_ou_404(doc_id, utilisateur)
     return FichierOriginal(url=f"http://localhost:9000/amen-invest/{doc_id}.pdf?signature=TODO")
 
 
 @router.get("/{doc_id}/passages", response_model=Page[Passage], responses=INTROUVABLE,
             summary="Articles du document, avec hiérarchie")
-def lister_passages(doc_id: str = DocId, page: int = Query(1, ge=1),
+def lister_passages(utilisateur: Lecteur, doc_id: str = DocId, page: int = Query(1, ge=1),
                     page_size: int = Query(50, ge=1, le=100)) -> Page[Passage]:
-    _doc_ou_404(doc_id)
+    _doc_ou_404(doc_id, utilisateur)
     items = [p for p in demo.PASSAGES if p.document_id == doc_id]
     debut = (page - 1) * page_size
     return Page[Passage](items=items[debut:debut + page_size], total=len(items),
@@ -125,8 +150,8 @@ def lister_passages(doc_id: str = DocId, page: int = Query(1, ge=1),
 
 @router.get("/{doc_id}/relations", response_model=RelationsDocument, responses=INTROUVABLE,
             summary="Relations entrantes et sortantes (9 types)")
-def lister_relations(doc_id: str = DocId) -> RelationsDocument:
-    _doc_ou_404(doc_id)
+def lister_relations(utilisateur: Lecteur, doc_id: str = DocId) -> RelationsDocument:
+    _doc_ou_404(doc_id, utilisateur)
     return RelationsDocument(
         sortantes=[r for r in demo.RELATIONS if r.source_id == doc_id],
         entrantes=[r for r in demo.RELATIONS if r.cible_id == doc_id],

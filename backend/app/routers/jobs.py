@@ -1,9 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.comptes.dependances import utilisateur_courant
 from app.schemas.api import JobStatut
 from app.schemas.enums import EtatJob
 
-router = APIRouter(tags=["traitements"])
+# Tout compte actif connecté ; l'accès est vérifié pour toutes les routes de ce routeur.
+router = APIRouter(tags=["traitements"], dependencies=[Depends(utilisateur_courant)])
 
 
 @router.get("/jobs/{job_id}", response_model=JobStatut,

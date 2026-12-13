@@ -1,9 +1,22 @@
+import pytest
+from contracts.plateforme import Role
+from contracts.stubs import utilisateur_factice
 from fastapi.testclient import TestClient
 
+from app.comptes.dependances import utilisateur_courant
 from app.main import app
 
 client = TestClient(app)
 V1 = "/api/v1"
+
+
+@pytest.fixture(autouse=True)
+def comite_connecte():
+    """Ces tests vérifient le contrat des données, pas les droits (voir tests/comptes/test_droits.py) :
+    on se connecte en tant que comité, qui a accès à tout, sans passer par la base."""
+    app.dependency_overrides[utilisateur_courant] = lambda: utilisateur_factice(Role.COMITE_RISQUES)
+    yield
+    app.dependency_overrides.pop(utilisateur_courant, None)
 
 
 def test_openapi_se_genere_et_contient_les_routes():

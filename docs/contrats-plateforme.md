@@ -40,7 +40,7 @@ Routes prévues (livrées par la carte 1.2, préfixe `/api/v1`) : `POST /auth/in
 `POST /auth/inscription/expert`, `POST /auth/connexion`, `GET /auth/moi`,
 `GET /comptes-experts` (comité), `POST /comptes-experts/{id}/accepter|refuser` (comité).
 
-### Droits par route [Décision, carte 1.2]
+### Droits par route [Décision, carte 1.2 : en place]
 
 | Accès | Routes |
 |---|---|
@@ -48,10 +48,18 @@ Routes prévues (livrées par la carte 1.2, préfixe `/api/v1`) : `POST /auth/in
 | Tout compte actif connecté (collaborateur, expert, comité) | `GET /auth/moi`, `GET /referentiels`, `POST /recherche`, `POST /questions`, `GET /jobs/{id}`, lecture des documents (`GET /documents`, `/documents/{id}`, `/passages`, `/relations`, `/fichier`) |
 | Comité seulement | `POST /documents` (dépôt), `PATCH /documents/{id}`, `POST /documents/{id}/publication`, `GET /comptes-experts`, `POST /comptes-experts/{id}/accepter` et `/refuser` |
 
-Règle 4 de `CLAUDE.md` : un collaborateur ou un expert ne voit que les documents `publie` (le serveur
-force le filtre) ; seul le comité voit aussi les documents `en_attente`. Les routes propres à l'expert
-(file de réponses à corriger) arrivent avec la carte 4.2. Le contrôle est une dépendance FastAPI, y
-compris pour le WebSocket des questions.
+Règle 4 de `CLAUDE.md` : un collaborateur ou un expert ne voit que les documents `publie`. Le serveur
+force ce filtre : la liste ne contient jamais de document `en_attente` pour eux (un filtre
+`statut_publication=en_attente` renvoie une liste vide), et le détail, le fichier, les passages et les
+relations d'un document `en_attente` répondent `404 document_introuvable`, comme s'il n'existait pas.
+Seul le comité voit aussi les documents `en_attente`. Les routes propres à l'expert (file de réponses à
+corriger) arrivent avec la carte 4.2.
+
+Le contrôle est une dépendance FastAPI (`utilisateur_courant`, `exiger_roles`, `comite_requis` dans
+`backend/app/comptes/dependances.py`), appliquée à chaque routeur : une nouvelle route ajoutée à un
+routeur protégé l'est donc automatiquement. Un appel anonyme reçoit `401` avant toute validation du
+corps (jamais `422`). Les tests de `backend/tests/comptes/test_droits.py` parcourent toutes les routes avec
+un compte de chaque profil ; en ajoutant une route, ajouter sa ligne à la liste `ROUTES` de ce fichier.
 
 Les e-mails d'activation ou de refus et les notifications du comité sont envoyés par le backend. Sans
 `SMTP_HOST`, les e-mails sont seulement écrits dans les logs ; en développement, le profil Docker `mail`
@@ -178,9 +186,23 @@ indexation, mise à jour du graphe). Cette interface est à définir dans `contr
 
 ## 5. Messages WebSocket des questions
 
-Route prévue : `GET /api/v1/ws/questions?jeton=<JWT>` [Décision : le navigateur ne peut pas poser
-d'en-tête `Authorization` sur un WebSocket]. L'interface envoie une `QuestionRequete` (contrat
-d'API), le serveur répond par des messages JSON avec un champ `type` (`messages_ws.py`) :
+Route : `GET /api/v1/ws/questions?jeton=<JWT>` (WebSocket) [Décision : le navigateur ne peut pas poser
+d'en-tête `Authorization` sur un WebSocket]. Tout compte actif peut l'utiliser. Le jeton est celui de
+`POST /auth/connexion`, relu en base comme pour l'API.
+
+**Refus de connexion** : le serveur accepte la connexion, envoie un message `erreur` (`code` =
+`non_authentifie`, `jeton_invalide` ou `jeton_expire`, comme pour l'API) puis la ferme avec le code
+**4401**. L'interface lit ainsi la raison, ce qu'un refus de poignée de main (403) ne permet pas.
+
+**Journaux** : le jeton figure dans l'URL, donc dans les journaux d'uvicorn. Le backend le remplace par
+`jeton=***` avant l'écriture (`backend/app/journalisation.py`). Si un proxy placé devant l'API (nginx, par
+exemple) écrit lui aussi l'URL, il faudra y masquer le paramètre `jeton`.
+
+**Échanges** : l'interface envoie une `QuestionRequete` (contrat d'API) en JSON texte, et peut en envoyer
+plusieurs sur la même connexion. Un message qui n'est pas une `QuestionRequete` valide reçoit
+`erreur` (`question_invalide`) sans fermer la connexion. Le serveur répond par des messages JSON avec un
+champ `type` (`messages_ws.py`). Tant que le moteur (Phase 2) n'est pas branché, la réponse est factice
+(aucune source, score 0, catégorie 3) mais respecte l'ordre ci-dessous.
 
 | `type` | Contenu | Quand |
 |---|---|---|
@@ -217,8 +239,8 @@ l'appelant. Test de conformité : `ai-service/tests/test_contrats_plateforme.py`
    document suit le CDC : à confirmer avec Amen Invest.
 2. **`soumettre` générique** (document et réponse) : c'est l'interprétation retenue pour la carte 1.1.
    Si Yassmine n'en a besoin que pour les documents, on garde la même signature.
-3. **Jeton** : HS256, 8 h, sans rafraîchissement, jeton WebSocket dans l'URL (apparaît dans les
-   journaux d'accès : à masquer côté serveur).
+3. **Jeton** : HS256, 8 h, sans rafraîchissement, jeton WebSocket dans l'URL. Le masquage dans les
+   journaux d'uvicorn est fait (carte 1.2) ; reste à le faire dans un éventuel proxy en production.
 4. **Emplacement du dossier des contrats** : **réglé (carte 1.2)**. Les contrats restent dans
    `ai-service/contracts/` (source unique). Le backend les utilise, ainsi que le journal d'audit
    (`ai-service/plateforme/`), sans les copier à la main : `docker-compose.yml` déclare deux contextes de

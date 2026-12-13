@@ -102,3 +102,24 @@ def demander_expert(client):
                  "mot_de_passe": MOT_DE_PASSE, **surcharges}
         return client.post(f"{V1}/auth/inscription/expert", json=corps)
     return _demander
+
+@pytest.fixture
+def comptes_test(client, creer_employe, demander_expert):
+    """Un compte de test de chaque profil, avec son en-tête d'autorisation.
+
+    Renvoie `{"collaborateur": {...}, "expert": {...}, "comite": {...}}` : chaque valeur est un
+    dictionnaire d'en-têtes `{"Authorization": "Bearer ..."}` à passer à `client.get(..., headers=...)`.
+    Les matricules sont fictifs (`TEST-...`) : aucune vraie liste n'est utilisée.
+    """
+    _, comite = creer_employe("TEST-C001", "comite@exemple.test", comite=True)
+    _, collaborateur = creer_employe("TEST-E001", "collab@exemple.test")
+    demande = demander_expert("expert@exemple.test").json()["utilisateur"]
+    client.post(f"{V1}/comptes-experts/{demande['id']}/accepter", headers=comite)
+    jeton = client.post(f"{V1}/auth/connexion", json={
+        "email": "expert@exemple.test", "mot_de_passe": MOT_DE_PASSE,
+    }).json()["access_token"]
+    return {
+        "collaborateur": collaborateur,
+        "expert": {"Authorization": f"Bearer {jeton}"},
+        "comite": comite,
+    }
