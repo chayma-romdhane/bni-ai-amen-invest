@@ -473,7 +473,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/documents": {
@@ -483,6 +488,11 @@
         ],
         "summary": "Lister les documents",
         "operationId": "lister_documents_api_v1_documents_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "page",
@@ -667,6 +677,11 @@
         ],
         "summary": "Téléverser un document (traitement asynchrone)",
         "operationId": "televerser_document_api_v1_documents_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -718,6 +733,11 @@
         ],
         "summary": "Détail d'un document",
         "operationId": "lire_document_api_v1_documents__doc_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -771,6 +791,11 @@
         ],
         "summary": "Corriger les métadonnées",
         "operationId": "modifier_document_api_v1_documents__doc_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -836,6 +861,11 @@
         ],
         "summary": "Publier un document en attente",
         "operationId": "publier_document_api_v1_documents__doc_id__publication_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -901,6 +931,11 @@
         ],
         "summary": "URL temporaire vers le fichier original (MinIO)",
         "operationId": "lire_fichier_api_v1_documents__doc_id__fichier_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -956,6 +991,11 @@
         ],
         "summary": "Articles du document, avec hiérarchie",
         "operationId": "lister_passages_api_v1_documents__doc_id__passages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -1034,6 +1074,11 @@
         ],
         "summary": "Relations entrantes et sortantes (9 types)",
         "operationId": "lister_relations_api_v1_documents__doc_id__relations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "doc_id",
@@ -1089,6 +1134,11 @@
         ],
         "summary": "État d'un traitement d'ingestion",
         "operationId": "lire_job_api_v1_jobs__job_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "job_id",
@@ -1162,7 +1212,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/questions": {
@@ -1203,7 +1258,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/health": {

@@ -1,7 +1,8 @@
 from enum import Enum
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.comptes.dependances import utilisateur_courant
 from app.schemas.api import Referentiels, ValeurReferentiel
 from app.schemas.enums import (
     Autorite,
@@ -14,7 +15,8 @@ from app.schemas.enums import (
     TypeRelation,
 )
 
-router = APIRouter(tags=["référentiels"])
+# Tout compte actif connecté ; l'accès est vérifié pour toutes les routes de ce routeur.
+router = APIRouter(tags=["référentiels"], dependencies=[Depends(utilisateur_courant)])
 
 
 def _vals(enum: type[Enum]) -> list[ValeurReferentiel]:

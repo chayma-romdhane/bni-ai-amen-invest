@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from app.comptes.dependances import utilisateur_courant
 from app.schemas.api import (
     QuestionReponse,
     QuestionRequete,
@@ -8,7 +9,8 @@ from app.schemas.api import (
 )
 from app.schemas.enums import Langue
 
-router = APIRouter(tags=["recherche et questions"])
+# Tout compte actif connecté ; l'accès est vérifié pour toutes les routes de ce routeur.
+router = APIRouter(tags=["recherche et questions"], dependencies=[Depends(utilisateur_courant)])
 
 
 @router.post("/recherche", response_model=RechercheReponse,
