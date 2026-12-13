@@ -10,4 +10,6 @@ COPY graph ./graph
 COPY agents ./agents
 COPY contracts ./contracts
 COPY taches ./taches
+COPY plateforme ./plateforme
+COPY config ./config
 CMD ["python", "-c", "print('ai-service : aucun traitement par défaut, lancer un module avec python -m')"]
