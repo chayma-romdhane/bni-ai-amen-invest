@@ -8,7 +8,13 @@ from app.comptes import securite, service
 from app.comptes.dependances import service_audit, utilisateur_courant
 from app.db import connexion_base
 from app.schemas.api import ErreurAPI
-from app.schemas.comptes import DemandeConnexion, InscriptionEmploye, ReponseConnexion
+from app.schemas.comptes import (
+    DemandeConnexion,
+    InscriptionEmploye,
+    InscriptionExpert,
+    ReponseConnexion,
+    ReponseInscriptionExpert,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentification"])
 
@@ -30,6 +36,19 @@ def inscrire_employe(donnees: InscriptionEmploye, conn: Base, audit: Audit) -> U
     ))
     return utilisateur
 
+@router.post("/inscription/expert", response_model=ReponseInscriptionExpert, status_code=201,
+             summary="Demander un compte expert (validé ensuite par le comité des risques)",
+             responses={409: {"model": ErreurAPI, "description": "E-mail déjà utilisé"}})
+def inscrire_expert(donnees: InscriptionExpert, conn: Base, audit: Audit) -> ReponseInscriptionExpert:
+    utilisateur = service.inscrire_expert(conn, donnees)
+    audit.enregistrer(EntreeAudit(
+        acteur_id=utilisateur.id, acteur_role=utilisateur.role, action="compte.cree",
+        objet_type="compte", objet_id=utilisateur.id,
+        details={"specialite": utilisateur.specialite.value, "statut": utilisateur.statut.value},
+    ))
+    return ReponseInscriptionExpert(
+        message=service.MESSAGE_DEMANDE_TRANSMISE, utilisateur=utilisateur
+    )
 
 @router.post("/connexion", response_model=ReponseConnexion, summary="Se connecter",
              responses={401: {"model": ErreurAPI, "description": "Identifiants incorrects"},

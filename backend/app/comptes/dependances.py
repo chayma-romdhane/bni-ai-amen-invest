@@ -1,7 +1,7 @@
 """Dépendances FastAPI : journal d'audit et utilisateur connecté."""
 from typing import Annotated
 
-from contracts.plateforme import ServiceAudit, StatutCompte, UtilisateurCourant
+from contracts.plateforme import Role, ServiceAudit, StatutCompte, UtilisateurCourant
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from plateforme.audit import AuditPostgres, dsn_depuis_env
@@ -32,3 +32,21 @@ def utilisateur_courant(
     if utilisateur is None or utilisateur.statut is not StatutCompte.ACTIF:
         raise ErreurMetier(401, "jeton_invalide", "Ce compte n'existe plus ou n'est plus actif.")
     return utilisateur
+
+
+def exiger_roles(*roles: Role):
+    """Dépendance qui laisse passer seulement les profils donnés (403 `acces_refuse` sinon).
+
+    """
+    def verifier(
+        utilisateur: Annotated[UtilisateurCourant, Depends(utilisateur_courant)],
+    ) -> UtilisateurCourant:
+        if utilisateur.role not in roles:
+            raise ErreurMetier(
+                403, "acces_refuse", "Votre profil n'a pas accès à cette ressource."
+            )
+        return utilisateur
+    return verifier
+
+
+comite_requis = exiger_roles(Role.COMITE_RISQUES)

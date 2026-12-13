@@ -68,16 +68,43 @@ Format unique `{code, message, details}` (voir `docs/contrats.md`). Un jeton se 
 | | 409 | `compte_existant` | R2 : matricule déjà associé (`details.redirection` = `connexion`) |
 | | 409 | `email_deja_utilise` | adresse déjà prise (comparée en minuscules) |
 | | 422 | (format FastAPI) | donnée invalide : e-mail, mot de passe de 8 à 128 caractères, prénom et nom d'au moins 2 caractères |
+| `POST /auth/inscription/expert` | 409 | `email_deja_utilise` | adresse déjà prise (employé, demande en attente ou expert) |
+| | 422 | (format FastAPI) | donnée invalide : e-mail, spécialité (`juridique` ou `fiscale`), mot de passe, prénom, nom |
 | `POST /auth/connexion` | 401 | `identifiants_incorrects` | e-mail inconnu **ou** mot de passe faux (même réponse) |
 | | 403 | `compte_en_attente` | R5 : expert pas encore accepté (révélé seulement avec le bon mot de passe) |
 | | 403 | `compte_inactif` | compte désactivé |
 | `GET /auth/moi` et routes protégées | 401 | `non_authentifie` | pas de jeton |
 | | 401 | `jeton_invalide` | jeton illisible, mal signé, ou compte supprimé ou désactivé depuis |
 | | 401 | `jeton_expire` | jeton de plus de 8 h |
-
+| | 403 | `acces_refuse` | compte actif, mais profil non autorisé pour cette route (ex. collaborateur sur `GET /comptes-experts`) |
 L'inscription d'un employé renvoie `201` et l'utilisateur créé, sans jeton : l'interface appelle ensuite
 `POST /auth/connexion`. Le journal d'audit reçoit `compte.cree` (à l'inscription) et `connexion.reussie`,
 jamais le mot de passe.
+
+### Comptes experts et décision du comité
+
+`POST /auth/inscription/expert` (public) reçoit `prenom`, `nom`, `email`, `specialite`, `mot_de_passe` et
+renvoie `201` avec `{message, utilisateur}` : le message est « Votre demande a été transmise au comité des
+risques. » et l'utilisateur est `expert`, `en_attente`, sans matricule. Le compte et une notification
+`compte_expert.demande` par membre **actif** du comité sont écrits dans la même transaction. La connexion
+reste refusée (`compte_en_attente`) tant que la demande n'est pas acceptée.
+
+Routes réservées au comité (`comite_requis`, voir `app/comptes/dependances.py`) :
+
+| Route | Succès | Erreurs |
+|---|---|---|
+| `GET /comptes-experts` | `200` : demandes en attente, la plus ancienne d'abord (`id`, `email`, `prenom`, `nom`, `specialite`, `cree_le`) | 401 `non_authentifie`, `jeton_invalide`, `jeton_expire` ; 403 `acces_refuse` |
+| `POST /comptes-experts/{id}/accepter` | `200` : l'utilisateur, désormais `actif` ; e-mail « Votre compte est activé » | 404 `demande_introuvable` ; 409 `demande_deja_traitee` ; 401, 403 comme ci-dessus |
+| `POST /comptes-experts/{id}/refuser` | `200` : la demande refusée ; e-mail de refus ; corps facultatif `{"motif": "..."}` (500 caractères au plus) repris dans l'e-mail | 404 `demande_introuvable` (aussi après un refus : le compte n'existe plus) ; 409 `demande_deja_traitee` (déjà accepté) ; 401, 403 |
+
+Un refus **supprime** la ligne « en attente » : le compte n'est pas créé [CDC] et l'expert peut refaire une
+demande avec la même adresse. Une décision marque comme lues les notifications de la demande. Le journal
+d'audit reçoit `compte.valide` ou `compte.refuse` (acteur : le membre du comité ; `details` : spécialité, et
+motif pour un refus), sans nom ni adresse de l'expert.
+
+L'e-mail part **après** l'enregistrement de la décision. Si le serveur SMTP est en panne, la décision reste
+valable et l'échec est écrit dans les logs (`bni.courriel`). La lecture des notifications par l'interface
+n'a pas encore de route : elle viendra avec le branchement de l'interface (carte 4.2).
 
 ## 2. Tables de la plateforme (migrations 010 et suivantes)
 
