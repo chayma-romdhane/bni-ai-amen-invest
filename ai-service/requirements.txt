@@ -5,3 +5,7 @@ beautifulsoup4>=4.12
 pydantic>=2.7
 celery[redis]>=5.4
 psycopg[binary]>=3.2
+pyyaml>=6.0
+# Version épinglée : LiteLLM a subi deux piratages en 2026 (1.82.7-1.82.8, puis 1.107.0).
+# Ne pas changer de version sans vérifier les avis de sécurité.
+litellm==1.110.4

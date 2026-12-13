@@ -1,0 +1,29 @@
+# Configuration de la passerelle LLM (ai-service/plateforme/llm.py).
+# Changer de modèle ou de fournisseur = modifier CE fichier (ou le .env).
+#
+# Format des modèles : celui de LiteLLM, « fournisseur/nom-du-modèle ». Exemples :
+#   gemini/gemini-3.8-flash              (clé GEMINI_API_KEY)
+# Les clés vont dans le .env.
+#
+# Surcharge sans toucher ce fichier : LLM_MODELE_<ALIAS> dans le .env
+# Alias -> modèle. Les agents ne connaissent que les alias.
+modeles:
+  rapide:
+    model: gemini/gemini-3.5-flash-lite
+  avance:
+    model: gemini/gemini-3.8-flash
+  # Exemple de modèle local (décommenter, puis l'utiliser dans « taches » ou « replis ») :
+  # local:
+  #   model: ollama/llama3.1:8b
+  #   api_base: http://localhost:11434   # depuis un conteneur : http://host.docker.internal:11434
+
+# Si un alias échoue (quota dépassé, panne), on essaie les suivants, dans l'ordre.
+replis:
+  avance: [rapide]
+
+# Tâche -> alias. Toute nouvelle tâche d'agent est déclarée ici.
+taches:
+  classification: rapide   # orchestrateur : juridique, fiscal ou mixte ; langue
+  synthese: avance         # agents juridique et fiscal
+  verification: avance     # agent vérificateur (LLM-juge)
+  essai: rapide            # appel de test de la passerelle
