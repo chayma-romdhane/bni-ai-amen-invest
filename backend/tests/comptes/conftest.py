@@ -4,7 +4,7 @@ from argon2 import PasswordHasher
 from contracts.stubs import AuditEnMemoire
 from fastapi.testclient import TestClient
 
-from app.comptes import securite
+from app.comptes import courriel, securite
 from app.comptes.dependances import service_audit
 from app.config import settings
 from app.db import connexion_base
@@ -28,9 +28,25 @@ def audit():
     return AuditEnMemoire()
 
 
+class CourrielEnMemoire:
+    """Faux service d'e-mails : garde les messages au lieu de les envoyer."""
+
+    def __init__(self):
+        self.envoyes: list[tuple[str, str, str]] = []  # (destinataire, sujet, corps)
+
+    def envoyer(self, destinataire: str, sujet: str, corps: str) -> bool:
+        self.envoyes.append((destinataire, sujet, corps))
+        return True
+
+
 @pytest.fixture
-def client(conn, audit):
-    """API dont la base est la connexion du test (annulée à la fin) et le journal est en mémoire.
+def courrier():
+    return CourrielEnMemoire()
+
+
+@pytest.fixture
+def client(conn, audit, courrier):
+    """API dont la base est la connexion du test (annulée à la fin), le journal et les e-mails en mémoire.
 
     Le `SELECT 1` ouvre la transaction du test : les `with conn.transaction()` du code deviennent
     alors des points de sauvegarde et rien n'est validé en base.
@@ -38,6 +54,7 @@ def client(conn, audit):
     conn.execute("SELECT 1")
     app.dependency_overrides[connexion_base] = lambda: conn
     app.dependency_overrides[service_audit] = lambda: audit
+    app.dependency_overrides[courriel.service_courriel] = lambda: courrier
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -59,3 +76,29 @@ def corps_inscription():
                  "email": "amine@exemple.test", "mot_de_passe": MOT_DE_PASSE}
         return {**corps, **surcharges}
     return _corps
+
+
+@pytest.fixture
+def creer_employe(client, matricule):
+    """Crée un employé par l'API, se connecte et renvoie (compte, en-têtes d'autorisation)."""
+    def _creer(valeur_matricule, email, comite=False):
+        matricule(valeur_matricule, comite)
+        compte = client.post(f"{V1}/auth/inscription/employe", json={
+            "matricule": valeur_matricule, "prenom": "Salma", "nom": "Test",
+            "email": email, "mot_de_passe": MOT_DE_PASSE,
+        }).json()
+        jeton = client.post(f"{V1}/auth/connexion", json={
+            "email": email, "mot_de_passe": MOT_DE_PASSE,
+        }).json()["access_token"]
+        return compte, {"Authorization": f"Bearer {jeton}"}
+    return _creer
+
+
+@pytest.fixture
+def demander_expert(client):
+    """Envoie le formulaire d'inscription d'un expert et renvoie la réponse HTTP."""
+    def _demander(email="expert@exemple.test", **surcharges):
+        corps = {"prenom": "Eya", "nom": "Expert", "email": email, "specialite": "fiscale",
+                 "mot_de_passe": MOT_DE_PASSE, **surcharges}
+        return client.post(f"{V1}/auth/inscription/expert", json=corps)
+    return _demander

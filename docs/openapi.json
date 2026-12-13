@@ -66,6 +66,57 @@
         }
       }
     },
+    "/api/v1/auth/inscription/expert": {
+      "post": {
+        "tags": [
+          "authentification"
+        ],
+        "summary": "Demander un compte expert (validé ensuite par le comité des risques)",
+        "operationId": "inscrire_expert_api_v1_auth_inscription_expert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InscriptionExpert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseInscriptionExpert"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail déjà utilisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/connexion": {
       "post": {
         "tags": [
@@ -161,6 +212,247 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/comptes-experts": {
+      "get": {
+        "tags": [
+          "comptes experts"
+        ],
+        "summary": "Demandes de comptes experts en attente",
+        "operationId": "lister_demandes_api_v1_comptes_experts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemandeCompteExpert"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Demandes Api V1 Comptes Experts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé au comité des risques",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/comptes-experts/{demande_id}/accepter": {
+      "post": {
+        "tags": [
+          "comptes experts"
+        ],
+        "summary": "Accepter la demande : le compte devient actif et l'expert est prévenu par e-mail",
+        "operationId": "accepter_api_v1_comptes_experts__demande_id__accepter_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "demande_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Demande Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurCourant"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé au comité des risques",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demande introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Demande déjà traitée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/comptes-experts/{demande_id}/refuser": {
+      "post": {
+        "tags": [
+          "comptes experts"
+        ],
+        "summary": "Refuser la demande : le compte n'est pas créé et l'expert est prévenu par e-mail",
+        "operationId": "refuser_api_v1_comptes_experts__demande_id__refuser_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "demande_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Demande Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefusCompteExpert"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeCompteExpert"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé au comité des risques",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demande introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Demande déjà traitée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurAPI"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/referentiels": {
@@ -1022,6 +1314,45 @@
         ],
         "title": "Citation"
       },
+      "DemandeCompteExpert": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "specialite": {
+            "$ref": "#/components/schemas/Specialite"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "prenom",
+          "nom",
+          "specialite",
+          "cree_le"
+        ],
+        "title": "DemandeCompteExpert",
+        "description": "Une ligne de la page « Demandes de comptes experts » du comité."
+      },
       "DemandeConnexion": {
         "properties": {
           "email": {
@@ -1667,6 +1998,47 @@
         ],
         "title": "InscriptionEmploye"
       },
+      "InscriptionExpert": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Nom"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email",
+            "description": "Enregistré en minuscules, sans espace autour"
+          },
+          "specialite": {
+            "$ref": "#/components/schemas/Specialite"
+          },
+          "mot_de_passe": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Mot De Passe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "nom",
+          "email",
+          "specialite",
+          "mot_de_passe"
+        ],
+        "title": "InscriptionExpert",
+        "description": "Formulaire de l'expert (CDC §8.2) : pas de matricule, une spécialité."
+      },
       "JobStatut": {
         "properties": {
           "job_id": {
@@ -2109,6 +2481,25 @@
         ],
         "title": "Referentiels"
       },
+      "RefusCompteExpert": {
+        "properties": {
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "title": "RefusCompteExpert",
+        "description": "Corps facultatif du refus : le motif est repris dans l'e-mail envoyé à l'expert."
+      },
       "Relation": {
         "properties": {
           "type": {
@@ -2228,6 +2619,26 @@
           "utilisateur"
         ],
         "title": "ReponseConnexion"
+      },
+      "ReponseInscriptionExpert": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "Votre demande a été transmise au comité des risques."
+            ]
+          },
+          "utilisateur": {
+            "$ref": "#/components/schemas/UtilisateurCourant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "utilisateur"
+        ],
+        "title": "ReponseInscriptionExpert"
       },
       "ResultatRecherche": {
         "properties": {
