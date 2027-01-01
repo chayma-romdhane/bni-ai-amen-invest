@@ -17,7 +17,7 @@ Règles
   - Relancer le script est sans danger : un id déjà chargé avec le même fichier est simplement sauté.
     Un id déjà chargé avec un AUTRE fichier (sha256 différent) est une erreur, jamais un écrasement.
   - Les métadonnées d'un document déjà chargé ne changent qu'avec --maj (titre, numéro, date, autorité,
-    domaine, langue, statut, url). Le fichier et le sha256 ne sont jamais modifiés.
+    domaine, langue, statut, type_corpus, url). Le fichier et le sha256 ne sont jamais modifiés.
   - Les passages (découpage du texte) ne sont PAS chargés ici : c'est l'étape d'ingestion, plus tard.
   - Les PDF scannés sont chargés comme les autres (ils seront passés à l'OCR plus tard).
 
@@ -50,9 +50,14 @@ STATUTS = {"en_vigueur", "modifie", "abroge", "inconnu"}      # enum statut_docu
 LANGUES = {"fr", "ar", "fr/ar"}                                 # enum langue_document (migration 003)
 RE_ID = re.compile(r"^D\d{4,}$")
 RE_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
-RE_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+# « 2009-02-09 » ou « 2009-02-09 00:00:00 » (horodatage à minuit, tel que l'écrivent Excel ou pandas)
+RE_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T]00:00(?::00)?)?$")
 RE_ANNEE = re.compile(r"^\d{4}$")
-CHAMPS_MAJ = ("titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut_juridique", "url_origine", "type")
+TYPES_CORPUS = {"juridique", "fiscal", "fiscal et juridique"}  # enum type_corpus (migration 007)
+# colonnes mises à jour par --maj ; les types enum sont comparés en texte
+CHAMPS_MAJ = ("titre", "numero", "date_publication", "date_texte", "autorite", "domaine", "langue",
+              "statut_juridique", "type_corpus", "url_origine", "type")
+CHAMPS_ENUM = {"langue", "statut_juridique", "type_corpus"}
 
 
 def lp(p):
@@ -69,7 +74,10 @@ def lire_inventaire(chemin):
     except UnicodeDecodeError:
         sys.exit("⛔ L'inventaire n'est pas en UTF-8 (probablement enregistré depuis Excel) : les caractères "
                  "arabes y sont perdus. Régénérez-le avec construire_inventaire.py.")
-    return list(csv.DictReader(texte.splitlines(), delimiter=";"))
+    lignes = texte.splitlines()
+    # L'inventaire est écrit tantôt avec « ; » (Excel français), tantôt avec « , » : on lit l'en-tête.
+    entete = lignes[0] if lignes else ""
+    return list(csv.DictReader(lignes, delimiter=";" if entete.count(";") > entete.count(",") else ","))
 
 
 def lire_date(s):
@@ -88,12 +96,29 @@ def lire_date(s):
     raise ValueError(f"date illisible « {s} » (attendu jj/mm/aaaa)")
 
 
+def date_texte_partielle(s, d):
+    """Valeur de documents.date_texte (aaaa, aaaa-mm ou aaaa-mm-jj) : la date complète si on l'a, sinon l'année
+    seule telle qu'écrite dans l'inventaire, sinon None. d = résultat de lire_date(s)."""
+    if d is not None:
+        return d.isoformat()
+    s = (s or "").strip()
+    return s if RE_ANNEE.match(s) else None
+
+
 def sha256_fichier(chemin):
     h = hashlib.sha256()
     with open(lp(chemin), "rb") as f:
         for bloc in iter(lambda: f.read(1 << 20), b""):
             h.update(bloc)
     return h.hexdigest()
+
+
+def meme_empreinte(a, b):
+    """Deux empreintes sha256 sont les mêmes si elles coïncident sur la longueur de la plus courte
+    (l'inventaire d'origine en garde 16 caractères, les nouvelles lignes les 64)."""
+    a, b = (a or "").strip().lower(), (b or "").strip().lower()
+    n = min(len(a), len(b))
+    return n >= 16 and a[:n] == b[:n]
 
 
 def cle_objet(r):
@@ -104,7 +129,13 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
     """-> (documents à charger, doublons ignorés, absents ignorés, erreurs). Aucune écriture.
     selection : ensemble d'ids à traiter (None = tout l'inventaire)."""
     erreurs, docs, doublons, absents = [], [], [], []
-    par_fichier = {r["fichier_source"]: r for r in rows}
+    # Deux lignes peuvent partager le même fichier (page FR et page AR du même PDF) : l'original est la
+    # ligne qui n'est pas elle-même un doublon, jamais le doublon lui-même.
+    par_fichier = {}
+    for r in rows:
+        actuel = par_fichier.get(r["fichier_source"])
+        if actuel is None or (actuel.get("doublon_de") and not r.get("doublon_de")):
+            par_fichier[r["fichier_source"]] = r
     vus = Counter(r["id"] for r in rows)
     for i, n in vus.items():
         if n > 1:
@@ -117,7 +148,7 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
             orig = par_fichier.get(r["doublon_de"])
             if not orig:
                 erreurs.append(f"{i} : doublon_de « {r['doublon_de']} » ne correspond à aucun fichier de l'inventaire")
-            elif orig["sha256"] != r["sha256"]:
+            elif not meme_empreinte(orig["sha256"], r["sha256"]):
                 erreurs.append(f"{i} : marqué doublon de {orig['id']} mais l'empreinte diffère")
             elif orig.get("doublon_de"):
                 erreurs.append(f"{i} : doublon d'un fichier ({orig['id']}) lui-même marqué doublon")
@@ -135,6 +166,11 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
             e.append(f"statut_connu « {statut} » invalide (valeurs : {', '.join(sorted(STATUTS))})")
         if langue not in LANGUES:
             e.append(f"langue « {langue} » invalide (valeurs : {', '.join(sorted(LANGUES))})")
+        type_corpus = (r.get("type_corpus") or "").strip()
+        if type_corpus and type_corpus not in TYPES_CORPUS:
+            e.append(f"type_corpus « {type_corpus} » invalide (valeurs : {', '.join(sorted(TYPES_CORPUS))})")
+        elif not type_corpus and avertissements is not None:
+            avertissements["type_corpus vide : le document ne sera visible d'aucun agent filtré par type_corpus"] += 1
         try:
             d = lire_date(r.get("date_texte"))
             if d is None and avertissements is not None and RE_ANNEE.match((r.get("date_texte") or "").strip()):
@@ -151,7 +187,7 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
                 e.append(f"fichier introuvable : {r.get('fichier_source')}")
         elif verifier_empreinte:
             sha = sha256_fichier(fichier)
-            if sha[:16] != (r.get("sha256") or "").strip():
+            if not meme_empreinte(sha, r.get("sha256")):
                 e.append("le fichier a changé depuis l'inventaire (empreinte différente) : relancer construire_inventaire.py")
         if e:
             erreurs.append(f"{i} ({r.get('fichier_source', '')[-60:]}) : " + " ; ".join(e))
@@ -161,6 +197,7 @@ def preparer(rows, ressources, ignorer_absents=False, verifier_empreinte=True, s
             continue
         docs.append(dict(
             id=i, titre=r["titre"].strip(), numero=(r.get("numero") or "").strip() or None, date_publication=d,
+            date_texte=date_texte_partielle(r.get("date_texte"), d), type_corpus=type_corpus or None,
             autorite=(r.get("autorite") or "").strip() or None, domaine=r["domaine"].strip(), langue=langue,
             statut_juridique=statut, url_origine=(r.get("url_officielle") or "").strip() or None,
             type=(r.get("type") or "").strip() or None, sha256=sha,
@@ -240,8 +277,8 @@ def planifier(cur, docs):
 
 def inserer(cur, nouveaux, existants, maj):
     """Insère les nouveaux ; avec --maj, met à jour les métadonnées des autres. -> nombre mis à jour."""
-    cols = ("id", "titre", "numero", "date_publication", "autorite", "domaine", "langue", "statut_juridique",
-        "url_origine", "type", "sha256", "chemin_fichier")
+    cols = ("id", "titre", "numero", "date_publication", "date_texte", "autorite", "domaine", "langue",
+            "statut_juridique", "type_corpus", "url_origine", "type", "sha256", "chemin_fichier")
     sql = f"INSERT INTO documents ({', '.join(cols)}) VALUES ({', '.join('%(' + c + ')s' for c in cols)})"
     for d in nouveaux:
         cur.execute(sql, d)
@@ -249,8 +286,8 @@ def inserer(cur, nouveaux, existants, maj):
     if maj:
         sets = ", ".join(f"{c} = %({c})s" for c in CHAMPS_MAJ)
         for d in existants:
-            cur.execute("SELECT titre, numero, date_publication, autorite, domaine, langue::text, statut_juridique::text, "
-                        "url_origine, type FROM documents WHERE id = %s", (d["id"],))
+            lecture = ", ".join(f"{c}::text" if c in CHAMPS_ENUM else c for c in CHAMPS_MAJ)
+            cur.execute(f"SELECT {lecture} FROM documents WHERE id = %s", (d["id"],))
             if tuple(cur.fetchone()) != tuple(d[c] for c in CHAMPS_MAJ):
                 cur.execute(f"UPDATE documents SET {sets} WHERE id = %(id)s", d)
                 maj_n += 1
@@ -297,6 +334,7 @@ def main(argv=None):
     print(f"  OK : {len(docs)} documents à charger | {len(doublons)} doublons exacts ignorés | "
           f"{len(absents)} PDF absents ignorés")
     print("  statuts :", dict(stat.most_common()), "| langues :", dict(Counter(d["langue"] for d in docs).most_common()))
+    print("  type_corpus :", dict(Counter(d["type_corpus"] or "vide" for d in docs).most_common()))
     for k, v in avert.items():
         print(f"  ⚠ {v} documents : {k}")
     if args.dry_run:
