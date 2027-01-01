@@ -39,7 +39,10 @@ def lire(chemin):
         texte = brut.decode("utf-8-sig")
     except UnicodeDecodeError:
         sys.exit("⛔ L'inventaire n'est pas en UTF-8 (enregistré depuis Excel ?). Rouvrez-le dans VS Code.")
-    return list(csv.DictReader(texte.splitlines(), delimiter=";"))
+    lignes = texte.splitlines()
+    # l'inventaire est écrit tantôt avec « ; » (Excel français), tantôt avec « , » : on lit l'en-tête
+    entete = lignes[0] if lignes else ""
+    return list(csv.DictReader(lignes, delimiter=";" if entete.count(";") > entete.count(",") else ","))
 
 
 def sha16(chemin):
@@ -87,7 +90,7 @@ def main():
     for r in rows:
         if r.get("doublon_de"):
             continue                                        # un doublon n'est pas chargé : son fichier n'est pas requis
-        if (ress / r["fichier_source"]).exists():
+        if os.path.exists(lp(ress / r["fichier_source"])):   # lp : chemins de plus de 260 caractères sous Windows
             continue
         h = (r.get("sha256") or "").strip().lower()[:16]
         cand = idx.get(h, []) if h else []
